@@ -251,3 +251,4 @@
  scrollbar-width:thin;
 }
 .app>footer{min-width:0}
+.app-updates{margin-top:16px;padding-top:12px;border-top:1px solid #ffffff24}.app-updates b{font-size:12px}.app-updates p{font-size:12px;line-height:1.5;overflow-wrap:anywhere}.app-updates button:disabled{opacity:.65;cursor:wait}

@@ -41,7 +41,7 @@ function createCloud(){
  };
  const source=fs.readFileSync(path.join(__dirname,'../src/cloud.ts'),'utf8')
   .replace(/import Peer,\{type DataConnection\} from 'peerjs';/,'type DataConnection=any; const Peer=globalThis.__FakePeer;');
- const compiled=require('node:module').stripTypeScriptTypes(source,{mode:'transform'});
+ const compiled=require('./load-ts.cjs').transformTs(source,'cloud.ts');
  return import('data:text/javascript;base64,'+Buffer.from(compiled).toString('base64')).then(({CloudRoom})=>({CloudRoom,Connection}));
 }
 

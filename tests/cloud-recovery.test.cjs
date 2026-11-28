@@ -3,7 +3,7 @@ test('cloud uses chunked transport; failed unopened handshake retries; host regi
  let options;class Connection extends EventEmitter{open=false;peer='host-123';close(){if(this.open){this.open=false;this.emit('close');}}}
  global.__FakePeer=class extends EventEmitter{connect(_id,o){options=o;return new Connection();}destroy(){}};
  const text=fs.readFileSync(require('node:path').join(__dirname,'../src/cloud.ts'),'utf8').replace(/import Peer,\{type DataConnection\} from 'peerjs';/, 'type DataConnection=any; const Peer=globalThis.__FakePeer;');
- const code=require('node:module').stripTypeScriptTypes(text,{mode:'transform'});
+ const code=require('./load-ts.cjs').transformTs(text,'cloud.ts');
  const {CloudRoom}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
  const timers=[];const original=global.setTimeout;global.setTimeout=(fn,ms)=>{timers.push({fn,ms});return original(()=>{},60000);};
  let guest,host;try{
