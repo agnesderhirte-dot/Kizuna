@@ -152,7 +152,14 @@ else {
     }
    }catch(error){console.warn('Calendar reminder:',error instanceof Error?error.message:'unknown');}
   },30000);
-  win.webContents.once('did-finish-load',()=>{centralUpdater=require('./central-updater.cjs').start({app,dialog,win:()=>win,isBusy:()=>!!activeRoom||mediaActive,onStatus:status=>emit({type:'update-status',status})});emit({type:'update-status',status:centralUpdater.getStatus()});});
+  win.webContents.once('did-finish-load',()=>{
+   const options={app,dialog,shell,win:()=>win,isBusy:()=>!!activeRoom||mediaActive,onStatus:status=>emit({type:'update-status',status})};
+   // Zertifikatsgebundener electron-updater hat Vorrang, sobald ein Code-Signing-Zertifikat konfiguriert ist;
+   // sonst der kostenlose, Ed25519-geprüfte GitHub-Release-Weg.
+   const central=require('./central-updater.cjs');
+   centralUpdater=central.validConfig(require('./release-channel.json'))?central.start(options):(require('./github-updater.cjs').start(options)||central.start(options));
+   emit({type:'update-status',status:centralUpdater.getStatus()});
+  });
   win.loadURL(page);if(app.isPackaged&&!process.env.VOXRALLY_TEST_DATA)app.setAsDefaultProtocolClient('voxrally');
   for(const [key,action]of [['CommandOrControl+Shift+M','mute'],['CommandOrControl+Shift+D','deafen']])globalShortcut.register(key,()=>emit({type:'hotkey',action}));
  });

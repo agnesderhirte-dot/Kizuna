@@ -14,7 +14,8 @@
     "test:desktop": "node scripts/smoke.cjs",
     "dist": "node scripts/sign-update.cjs --init && pnpm build && electron-builder --win nsis --x64 --publish never && node scripts/sign-update.cjs",
     "signaling": "node desktop/signaling.cjs",
-    "release": "node scripts/release.cjs"
+    "release": "node scripts/release.cjs",
+    "release:github": "node scripts/publish-github-release.cjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.32",

@@ -3,5 +3,9 @@
   "owner": "",
   "repo": "",
   "publisherName": "",
-  "certificateThumbprint": ""
+  "certificateThumbprint": "",
+  "github": {
+    "owner": "agnesderhirte-dot",
+    "repo": "Kizuna"
+  }
 }
