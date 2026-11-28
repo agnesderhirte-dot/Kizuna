@@ -6,6 +6,7 @@ export function StreamQuality({settings,onChange,onApply}:{settings:Settings;onC
    <button type="button" onClick={()=>onChange({...settings,resolution:'1440',fps:'30',profile:'detail',bitrate:12})}>Football Manager · 1440p30</button>
    <button type="button" onClick={()=>onChange({...settings,resolution:'1440',fps:'60',profile:'motion',bitrate:20})}>Gaming · 1440p60</button>
    <button type="button" onClick={()=>onChange({...settings,resolution:'1080',fps:'30',profile:'auto',bitrate:6})}>Sparsam · 1080p30</button>
+   <button type="button" title="Für schwachen Upload: effizienter Codec (AV1/VP9) hält Schrift scharf bei rund 4 Mbit/s" onClick={()=>onChange({...settings,resolution:'1440',fps:'30',profile:'detail',bitrate:4})}>Wenig Upload · 1440p30 · 4 Mbit/s</button>
   </div>
   <p>Profile sind Startwerte. Erst „Qualität jetzt anwenden“ übernimmt sie. Entscheidend sind die gemessenen FPS, die Bildschärfe und die Netzwerkqualität.</p>
   <label>Bildschirmauflösung<select aria-label="Bildschirmauflösung" value={settings.resolution} onChange={e=>onChange({...settings,resolution:e.target.value as Settings['resolution']})}>{['720','1080','1440','2160','native'].map(v=><option key={v} value={v}>{v==='native'?'Originalauflösung':v+'p'}</option>)}</select></label>

@@ -1,0 +1,34 @@
+const test=require('node:test');const assert=require('node:assert/strict');
+const {loadTs}=require('./load-ts.cjs');
+const codecs=()=>loadTs('src/codecs.ts');
+const all=['video/VP8','video/rtx','video/VP9','video/H264','video/AV1','video/red','video/ulpfec'];
+
+test('preferred codecs move to the front, helper codecs stay last, unknown keep order',async()=>{
+ const {orderCodecs}=await codecs();
+ const caps=[{mimeType:'video/VP8',clockRate:90000},{mimeType:'video/rtx',clockRate:90000},{mimeType:'video/H264',clockRate:90000,sdpFmtpLine:'a'},{mimeType:'video/VP9',clockRate:90000},{mimeType:'video/H264',clockRate:90000,sdpFmtpLine:'b'},{mimeType:'video/red',clockRate:90000}];
+ const out=orderCodecs(caps,['video/VP9','video/H264']).map(c=>c.mimeType+(c.sdpFmtpLine||''));
+ assert.deepEqual(out,['video/VP9','video/H264a','video/H264b','video/VP8','video/rtx','video/red']);
+});
+test('hardware encoder wins: AV1 when power efficient',async()=>{
+ const {chooseVideoOrder}=await codecs();
+ const info=async c=>({supported:true,powerEfficient:c.video.contentType==='video/AV1'});
+ const order=await chooseVideoOrder({width:2560,height:1440,fps:60,bitrate:12e6},all,info);
+ assert.equal(order[0],'video/AV1');assert.equal(order.at(-1),'video/VP8');
+});
+test('without hardware: 1440p60 prefers light H.264, 1440p30 prefers efficient VP9',async()=>{
+ const {chooseVideoOrder}=await codecs();
+ const none=async()=>({supported:true,powerEfficient:false});
+ assert.equal((await chooseVideoOrder({width:2560,height:1440,fps:60,bitrate:12e6},all,none))[0],'video/H264');
+ assert.equal((await chooseVideoOrder({width:2560,height:1440,fps:30,bitrate:8e6},all,none))[0],'video/VP9');
+ assert.equal((await chooseVideoOrder({width:1920,height:1080,fps:30,bitrate:4e6},all,undefined))[0],'video/VP9');
+});
+test('only codecs the device offers are preferred; failing capability queries fall back safely',async()=>{
+ const {chooseVideoOrder}=await codecs();
+ const order=await chooseVideoOrder({width:1920,height:1080,fps:30,bitrate:4e6},['video/VP8','video/H264'],async()=>{throw Error('unsupported');});
+ assert.deepEqual(order,['video/H264','video/VP8']);
+});
+test('voice gets priority and clear bitrate; game/system audio gets music quality',async()=>{
+ const {audioEncoding}=await codecs();
+ assert.deepEqual(audioEncoding('voice'),{maxBitrate:64000,priority:'high',networkPriority:'high'});
+ assert.equal(audioEncoding('screen').maxBitrate,128000);
+});

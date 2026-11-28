@@ -1,5 +1,6 @@
 import type {Chat,Settings} from './types';
 import {isAllowedReaction} from './reactions';
+import {orderCodecs,chooseVideoOrder,audioEncoding} from './codecs';
 export type SharedProfile={name:string;photo:string;bio:string;game:string};
 /** Correct for one-way network transit when a recent ping/pong clock estimate exists. */
 export function soundStartDelay(now:number,at:number,offset:number,lastSync:number,fallback:number|undefined):number|null{
@@ -29,7 +30,29 @@ export type Remote={peer:string;name:string;stream:MediaStream;kind:string};
 export class Mesh {
  peers=new Map<string,Peer>();profile:SharedProfile={name:'Spieler',photo:'',bio:'',game:''};self='';local=new Map<string,MediaStream>();sounds=new Map<string,Blob>();onChange=()=>{};onSpeaking=()=>{};localSpeaking=false;onChat=(m:Chat)=>{};onError=(s:string)=>{};onSound=(_blob:Blob,_peerId?:string)=>{};onReaction=(_id:string,_name:string,_emoji:string)=>{};private localReactionStart=0;private localReactionCount=0;private playbackTimers=new Set<ReturnType<typeof setTimeout>>();
  onUpdateChannel=(id:string,name:string,channel:RTCDataChannel)=>{};
- constructor(public settings:Settings){this.profile={name:settings.name||'Spieler',photo:'',bio:settings.profileBio||'',game:settings.favoriteGame||''};}
+ constructor(public settings:Settings){this.profile={name:settings.name||'Spieler',photo:'',bio:settings.profileBio||'',game:settings.favoriteGame||''};void this.prepareCodecs();}
+ /** Bevorzugte Codec-Reihenfolge je Quelle; wird vor der Aushandlung gesetzt (siehe codecs.ts). */
+ videoOrder:{screen:string[];camera:string[]}={screen:['video/VP9','video/H264','video/VP8'],camera:['video/VP9','video/H264','video/VP8']};private codecKey='';
+ async prepareCodecs(){
+  const s=this.settings;const height=s.resolution==='native'?1440:Number(s.resolution)||1440;
+  const key=[height,s.fps,s.bitrate,s.cameraResolution,s.cameraBitrate].join('|');if(key===this.codecKey)return;this.codecKey=key;
+  try{
+   const available=(globalThis.RTCRtpSender?.getCapabilities?.('video')?.codecs||[]).map(c=>c.mimeType);if(!available.length)return;
+   const mc=(globalThis.navigator as any)?.mediaCapabilities;const info=mc?.encodingInfo?(cfg:any)=>mc.encodingInfo(cfg):undefined;
+   const cam=Number(s.cameraResolution)||1080;
+   const [screen,camera]=await Promise.all([chooseVideoOrder({width:Math.round(height*16/9),height,fps:Number(s.fps),bitrate:s.bitrate*1e6},available,info),chooseVideoOrder({width:Math.round(cam*16/9),height:cam,fps:30,bitrate:s.cameraBitrate*1e6},available,info)]);
+   if(key===this.codecKey)this.videoOrder={screen,camera};
+  }catch{/* Standardreihenfolge behalten */}
+ }
+ private kindOf(track:MediaStreamTrack|null){if(!track)return '';for(const [kind,stream] of this.local)if(stream.getTracks().includes(track))return kind;return '';}
+ /** Codec-Präferenz am Transceiver setzen, bevor negotiationneeded die Aushandlung startet. */
+ private tuneSender(pc:RTCPeerConnection,sender:RTCRtpSender){
+  try{
+   if(sender.track?.kind!=='video')return;const t=pc.getTransceivers().find(x=>x.sender===sender);const caps=globalThis.RTCRtpReceiver?.getCapabilities?.('video')?.codecs;
+   if(!t||!caps?.length||typeof t.setCodecPreferences!=='function')return;
+   t.setCodecPreferences(orderCodecs(caps,this.kindOf(sender.track)==='camera'?this.videoOrder.camera:this.videoOrder.screen));
+  }catch{/* Browser lehnt Präferenz ab: Standardaushandlung */}
+ }
  transport:(message:{to:string;data:unknown})=>Promise<unknown>=(message)=>window.vox.signal(message);
  async signal(id:string,data:any){const payload=data.description?{description:{type:data.description.type,sdp:data.description.sdp}}:data;await this.transport({to:id,data:payload}).catch(()=>this.onError('Signaling-Nachricht konnte nicht gesendet werden'));}
  add(id:string,name:string,initiator:boolean){
@@ -56,7 +79,7 @@ export class Mesh {
    }else channel.close();
   };
   if(initiator){this.bind(p,pc.createDataChannel('voxrally-v1',{ordered:true}));p.updatesDc=pc.createDataChannel('voxrally-updates-v1',{ordered:true});this.onUpdateChannel(id,name,p.updatesDc);}
-  for(const stream of this.local.values())for(const track of stream.getTracks())pc.addTrack(track,stream);
+  for(const stream of this.local.values())for(const track of stream.getTracks())this.tuneSender(pc,pc.addTrack(track,stream));
   this.onChange();void this.bitrate().catch(()=>{});
  }
  recover(p:Peer,delay:number){if(p.retry||this.peers.get(p.id)!==p)return;p.retry=setTimeout(()=>{p.retry=undefined;if(this.peers.get(p.id)!==p||['connected','closed'].includes(p.pc.connectionState))return;if(p.restarts++>=3){this.onError('Medienverbindung unterbrochen. Einladung erneut öffnen; falls es wieder scheitert, TURN/VPN und Netzwerk prüfen.');return;}console.warn('RTC ICE restart',p.restarts,p.pc.iceConnectionState);p.pc.restartIce();this.recover(p,15000);},delay);}
@@ -167,8 +190,13 @@ export class Mesh {
   this.profile={...profile};this.broadcast({type:'profile',...this.profile});this.onChange();
  }
  setSpeaking(active:boolean){if(this.localSpeaking!==active){this.localSpeaking=active;this.onSpeaking();}this.broadcast({type:'speaking',active});}
- setLocal(kind:string,stream?:MediaStream){if(kind==='voice'&&!stream)this.setSpeaking(false);const old=this.local.get(kind);for(const p of this.peers.values()){if(old)for(const sender of p.pc.getSenders())if(sender.track&&old.getTracks().includes(sender.track))p.pc.removeTrack(sender);if(stream)for(const t of stream.getTracks())p.pc.addTrack(t,stream);}old?.getTracks().forEach(t=>t.stop());if(stream)this.local.set(kind,stream);else this.local.delete(kind);this.broadcast({type:'labels',labels:this.labels()});this.onChange();void this.bitrate().catch(()=>{});}
- async bitrate(){for(const p of this.peers.values())for(const sender of p.pc.getSenders()){
+ setLocal(kind:string,stream?:MediaStream){if(kind==='voice'&&!stream)this.setSpeaking(false);const old=this.local.get(kind);for(const p of this.peers.values()){if(old)for(const sender of p.pc.getSenders())if(sender.track&&old.getTracks().includes(sender.track))p.pc.removeTrack(sender);if(stream)for(const t of stream.getTracks())this.tuneSender(p.pc,p.pc.addTrack(t,stream));}old?.getTracks().forEach(t=>t.stop());if(stream)this.local.set(kind,stream);else this.local.delete(kind);this.broadcast({type:'labels',labels:this.labels()});this.onChange();void this.bitrate().catch(()=>{});}
+ async bitrate(){void this.prepareCodecs();for(const p of this.peers.values())for(const sender of p.pc.getSenders()){
+ if(sender.track?.kind==='audio'){
+  const params=sender.getParameters();const e=params.encodings?.[0];if(!e)continue;const want=audioEncoding(this.kindOf(sender.track));
+  if(e.maxBitrate===want.maxBitrate&&e.priority===want.priority&&e.networkPriority===want.networkPriority)continue;
+  Object.assign(e,want);await sender.setParameters(params).catch(()=>{});continue;
+ }
  if(sender.track?.kind!=='video')continue;
  const params=sender.getParameters();if(!params.encodings.length)continue;
  const camera=this.local.get('camera')?.getVideoTracks().includes(sender.track);
