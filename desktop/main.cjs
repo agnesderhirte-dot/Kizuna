@@ -103,7 +103,8 @@ else {
   handle('installBuiltinSounds',()=>{
    const installed=[];
    const bundled=builtinSounds.load();
-   if(!bundled.length)throw Error('In dieser Version sind noch keine lizenzierten Stadionaufnahmen enthalten. Importiere eigene WAV-Dateien mit 
+   if(!bundled.length)throw Error('In dieser Version sind noch keine lizenzierten Stadionaufnahmen enthalten. Importiere eigene WAV-Dateien mit „+ Sound importieren“.');
+   for(const sound of bundled){
     const id=crypto.createHash('sha256').update(sound.bytes).digest('hex');
     const existing=db.prepare('SELECT * FROM assets WHERE id=?').get(id);
     if(existing){installed.push(existing);continue;}

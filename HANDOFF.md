@@ -7,8 +7,11 @@ Drei GitHub-Stände zusammengeführt (feat/retro-modern-skins, main, codex/simpl
 - `tsc --noEmit` bestanden; `node --test tests/*.test.cjs`: 153/153 bestanden (Node 26.13.1).
 - Neue Tests: github-updater (fremder Schlüssel, manipulierte Bytes, falsche Größe, fremde Redirect-Hosts, Downgrade, Stream-Sperre, Mehrfachklick, 404), rooms (Verschlüsselung, Neustart, Duplikate, Widerruf, Mailtext), codecs (Hardware-/Softwarewahl), wav (PCM-Prüfung, Stille, Pegel, Fades).
 
+- Produktionsbuild (`vite build`) bestanden.
+- Desktop (ungepackt, zwei bzw. vier isolierte Profile auf einem PC): `scripts/smoke.cjs` PASS lokal und mit `VOXRALLY_CLOUD_TEST=1` (PeerJS). Neu `scripts/rooms-smoke.cjs` PASS lokal und über PeerJS: Beitritt per Link → Raum gespeichert → beide Apps neu gestartet → Gastgeber-Link unverändert → Wiederbeitritt per „Betreten“ ohne Link, Chat in beide Richtungen → „Einladung erneuern“ ersetzt den Link.
+
 ## NICHT geprüft / offen
-- Kein gepackter Build und kein Lauf der Electron-Desktoptests in dieser Sitzung (`pnpm dist`, `scripts/smoke.cjs`).
+- Kein gepackter Build/Installer in dieser Sitzung (`pnpm dist`).
 - Kein echter Download von GitHub: Es existiert noch kein Release mit signiertem 0.4.0-Installer.
 - Codec-Wahl nur mit Unit-Tests; welche Codecs Electron 45 auf euren GPUs wirklich mit Hardware kodiert, zeigt erst der Zwei-PC-Test (Diagnose zeigt den genutzten Codec nicht explizit).
 - Keine echten Stadionaufnahmen enthalten: Quelle/Lizenz muss noch gewählt werden (docs/SOUND_SOURCES.md). Bis dahin meldet „Mitgelieferte Stadion-Sounds hinzufügen“ das ehrlich.

@@ -7,7 +7,7 @@ async function launch(label){const app=await electron.launch({executablePath:pro
  await a.page.getByTitle('Einstellungen',{exact:true}).click();await a.page.getByLabel('Anzeigename',{exact:true}).fill('Alpha');await a.page.getByRole('button',{name:'Einstellungen speichern'}).click();
  assert.equal(await a.page.evaluate(async()=>{try{await window.vox.save({name:'invalid'});return false;}catch{return true;}}),true);
  assert.equal(await a.page.evaluate(async()=>{try{await window.vox.asset('../../Windows');return false;}catch{return true;}}),true);
- await a.page.getByTitle('Raum',{exact:true}).click();if(!process.env.VOXRALLY_CLOUD_TEST){await a.page.getByLabel('Online-Raum (kostenloses Signaling)').uncheck();await a.page.getByLabel('Im LAN/VPN erreichbar').uncheck();}await a.page.getByRole('button',{name:'Raum erstellen →'}).click();await a.page.getByRole('button',{name:'Einladung kopieren'}).click();
+ await a.page.getByTitle('Raum',{exact:true}).click();if(!process.env.VOXRALLY_CLOUD_TEST){await a.page.getByLabel('Online-Raum (kostenloses Signaling)').uncheck();await a.page.getByLabel('Im LAN/VPN erreichbar').uncheck();}await a.page.getByRole('button',{name:'Meinen Raum öffnen →'}).click();await a.page.getByRole('button',{name:'Einladung kopieren'}).click();
  const invite=await a.app.evaluate(({clipboard})=>clipboard.readText());assert.match(invite,/^voxrally:\/\/join\//);
  await b.page.getByLabel('Einladung',{exact:true}).fill(invite);await b.page.getByRole('button',{name:'Raum beitreten',exact:true}).click();
  await a.page.waitForFunction(()=>document.querySelector('.member small')&&[...document.querySelectorAll('.member small')].some(e=>e.textContent==='connected'),{},{timeout:20000});
