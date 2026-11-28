@@ -5,7 +5,7 @@ const security=require('./security.cjs');const calendar=require('./calendar.cjs'
 app.setPath('userData',process.env.VOXRALLY_TEST_DATA?path.resolve(process.env.VOXRALLY_TEST_DATA):path.join(app.getPath('appData'),'VoxRally'));
 app.setName('KIZUNA');
 let mediaActive=true,win,db,server,socket,pendingCapture,activeRoom,activeInvite,pendingInvite,retryTimer,calendarTimer,connectionSpec,retryCount=0;
-let centralUpdater;
+let centralUpdater,rooms,activeRole=null;
 const page=pathToFileURL(path.join(__dirname,'../dist/index.html')).href;
 const defaults={profilePhoto:'',profileBio:'',favoriteGame:'',favoriteReactions:['⚽','🏆','😂'],skin:'original',cameraDevice:'',cameraResolution:'1080',cameraBitrate:4,cameraBackground:'',name:'Spieler',theme:'dark',accent:'#69e3b1',mic:'',output:'',profile:'detail',resolution:'native',fps:'30',bitrate:20,noise:true,echo:true,gain:false,systemAudio:true,background:'',turnUrl:'',turnUser:'',turnPassword:''};
 function emit(data){if(win&&!win.isDestroyed())win.webContents.send('vox:event',data);}
@@ -39,7 +39,7 @@ function assetInfo(buffer,kind){
  else if(h.toString('ascii',0,3)==='ID3'||(h[0]===255&&(h[1]&224)===224))mime='audio/mpeg';
  else throw Error('Unterstützt: WAV, MP3, OGG, FLAC');return {bytes:buffer,mime};
 }
-function disconnect(){clearTimeout(retryTimer);connectionSpec=null;retryCount=0;pendingCapture=null;if(socket){socket.removeAllListeners();socket.close();socket=null;}activeRoom=null;activeInvite=null;}
+function disconnect(){activeRole=null;clearTimeout(retryTimer);connectionSpec=null;retryCount=0;pendingCapture=null;if(socket){socket.removeAllListeners();socket.close();socket=null;}activeRoom=null;activeInvite=null;}
 async function stopHosting(){const old=server;server=undefined;if(old)await old.close();}
 async function connect(spec,create=false){
  clearTimeout(retryTimer);if(socket){socket.removeAllListeners();socket.close();}connectionSpec=spec;const s=storedSettings();const url=security.endpoint(spec.server);socket=new WebSocket(url,{maxPayload:65536,perMessageDeflate:false,handshakeTimeout:10000});const current=socket;
@@ -55,6 +55,7 @@ else {
  app.whenReady().then(()=>{
   fs.mkdirSync(path.join(app.getPath('userData'),'assets'),{recursive:true});db=new DatabaseSync(path.join(app.getPath('userData'),'voxrally.sqlite'));
   db.exec('PRAGMA journal_mode=WAL');migrate(db,path.join(app.getPath('userData'),'voxrally.sqlite.pre-0.4.0-backup'));
+  rooms=require('./rooms.cjs').createRooms({get,set,encrypt:v=>{if(!safeStorage.isEncryptionAvailable())throw Error('Windows Secure Storage nicht verfügbar');return safeStorage.encryptString(v).toString('base64');},decrypt:v=>safeStorage.decryptString(Buffer.from(v,'base64'))});
   if(!get('identity',null)){const pair=crypto.generateKeyPairSync('ed25519');if(!safeStorage.isEncryptionAvailable())throw Error('Windows Secure Storage nicht verfügbar');set('identity',{publicKey:pair.publicKey.export({type:'spki',format:'pem'}),privateKey:safeStorage.encryptString(pair.privateKey.export({type:'pkcs8',format:'pem'})).toString('base64')});}
   const initial=process.argv.find(a=>a.startsWith('voxrally:'));if(initial){try{security.invite(initial);pendingInvite=initial;}catch{}}
   session.defaultSession.setPermissionRequestHandler((wc,permission,cb,details)=>cb(wc===win?.webContents&&wc.getURL()===page&&details.isMainFrame!==false&&['media','display-capture','fullscreen'].includes(permission)));
@@ -74,18 +75,27 @@ else {
   handle('capture',arg=>{const c=z.object({id:z.string().max(256),audio:z.boolean()}).strict().parse(arg);pendingCapture={...c,time:Date.now()};return true;});
   handle('host',async arg=>{
    const cfg=z.object({lan:z.boolean(),address:z.string().max(256),online:z.boolean().optional()}).strict().parse(arg);
-   if(cfg.online){disconnect();await stopHosting();let saved=get('online-room',null);if(!saved){saved={room:crypto.randomBytes(16).toString('hex'),token:safeStorage.encryptString(crypto.randomBytes(32).toString('base64url')).toString('base64')};set('online-room',saved);}const token=safeStorage.decryptString(Buffer.from(saved.token,'base64'));activeRoom=saved.room;activeInvite=`voxrally://join/${saved.room}?token=${token}&server=peerjs`;return {room:saved.room,address:'PeerJS Cloud',cloud:{room:saved.room,token,self:`vr-${saved.room}-h`,host:`vr-${saved.room}-h`,name:storedSettings().name}};}
+   if(cfg.online){disconnect();await stopHosting();let saved=get('online-room',null);if(!saved){saved={room:crypto.randomBytes(16).toString('hex'),token:safeStorage.encryptString(crypto.randomBytes(32).toString('base64url')).toString('base64')};set('online-room',saved);}const token=safeStorage.decryptString(Buffer.from(saved.token,'base64'));activeRoom=saved.room;activeRole='host';activeInvite=`voxrally://join/${saved.room}?token=${token}&server=peerjs`;return {room:saved.room,address:'PeerJS Cloud',name:rooms.hostName(),cloud:{room:saved.room,token,self:`vr-${saved.room}-h`,host:`vr-${saved.room}-h`,name:storedSettings().name}};}
    disconnect();await stopHosting();server=createSignaling({host:cfg.lan?'0.0.0.0':'127.0.0.1',port:8765});
    await new Promise((resolve,reject)=>{server.wss.once('listening',resolve);server.wss.once('error',reject);});
    const candidates=Object.values(os.networkInterfaces()).flat().filter(i=>i&&i.family==='IPv4'&&!i.internal).map(i=>i.address);
    const address=cfg.address||candidates.find(a=>a.startsWith('192.168.')||a.startsWith('10.'))||candidates[0]||'127.0.0.1';
    const publicServer=security.endpoint(`ws://${cfg.lan?address:'127.0.0.1'}:8765/`);
    let saved=get('host-room',null);if(!saved){if(!safeStorage.isEncryptionAvailable())throw Error('Secure Storage nicht verfügbar');saved={room:crypto.randomBytes(16).toString('base64url'),token:safeStorage.encryptString(crypto.randomBytes(32).toString('base64url')).toString('base64')};set('host-room',saved);}const room=security.id.parse(saved.room),token=safeStorage.decryptString(Buffer.from(saved.token,'base64'));
-   await connect({server:'ws://127.0.0.1:8765/',publicServer,room,token},true);return {room,address:publicServer};
+   await connect({server:'ws://127.0.0.1:8765/',publicServer,room,token},true);activeRole='host';return {room,address:publicServer,name:rooms.hostName()};
   });
-  handle('join',async arg=>{const spec=security.invite(arg);disconnect();await stopHosting();if(spec.server==='peerjs'){activeRoom=spec.room;activeInvite=arg;return {room:spec.room,address:'PeerJS Cloud',cloud:{room:spec.room,token:spec.token,self:`vr-${crypto.randomUUID()}`,host:`vr-${spec.room}-h`,name:storedSettings().name}};}await connect(spec);return {room:spec.room,address:spec.server};});
+  async function joinInvite(arg){const spec=security.invite(arg);disconnect();await stopHosting();if(spec.server==='peerjs'){activeRole='guest';activeRoom=spec.room;activeInvite=arg;return {room:spec.room,address:'PeerJS Cloud',cloud:{room:spec.room,token:spec.token,self:`vr-${crypto.randomUUID()}`,host:`vr-${spec.room}-h`,name:storedSettings().name}};}await connect(spec);activeRole='guest';return {room:spec.room,address:spec.server};}
+  handle('join',arg=>joinInvite(arg));
+  handle('joinSaved',arg=>joinInvite(rooms.invite(z.string().regex(/^[0-9a-f]{24}$/).parse(arg))));
+  handle('listRooms',()=>rooms.list());
+  handle('rememberRoom',arg=>{const v=z.object({name:z.string().max(80).optional(),host:z.string().max(80).optional()}).strict().parse(arg||{});if(activeRole!=='guest'||!activeInvite)return null;return rooms.remember(activeInvite,v);});
+  handle('forgetRoom',arg=>rooms.forget(z.string().regex(/^[0-9a-f]{24}$/).parse(arg)));
+  handle('renameRoom',arg=>{const v=z.object({id:z.string().regex(/^[0-9a-f]{24}$/),name:z.string().max(80)}).strict().parse(arg);return rooms.rename(v.id,v.name);});
+  handle('hostRoomName',()=>rooms.hostName());
+  handle('setHostRoomName',arg=>rooms.setHostName(z.string().max(80).parse(arg)));
+  handle('renewInvite',()=>rooms.renewHost({busy:!!activeRoom||!!server}));
   handle('getInvite',()=>{if(!activeInvite)throw Error('Zuerst Raum betreten');return activeInvite;});
-  handle('emailInvite',async()=>{if(!activeInvite)throw Error('Zuerst Raum betreten');const subject='Einladung zu KIZUNA';const body='Komm in meinen KIZUNA-Raum!\n\n'+activeInvite+'\n\nKIZUNA muss installiert sein. Falls dein Mailprogramm den Link nicht öffnet, kopiere ihn in KIZUNA unter Freunden beitreten. Der Gastgeber muss den Raum geöffnet lassen.';await shell.openExternal('mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body));});
+  handle('emailInvite',async()=>{if(!activeInvite)throw Error('Zuerst Raum betreten');const subject='Einladung zu KIZUNA'+(rooms.hostName()?': '+rooms.hostName():'');const body=rooms.mailBody(activeInvite);await shell.openExternal('mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body));});
   handle('copyInvite',()=>{if(!activeInvite)throw Error('Zuerst Raum betreten');clipboard.writeText(activeInvite);return true;});
   handle('leave',async()=>{disconnect();await stopHosting();return true;});
   handle('signal',arg=>{const m=z.object({to:security.id,data:z.object({description:z.object({type:z.enum(['offer','answer']),sdp:z.string().max(58000)}).optional(),candidate:z.unknown().optional()}).strict()}).strict().parse(arg);if(!socket||socket.readyState!==WebSocket.OPEN||JSON.stringify(m).length>60000)throw Error('Keine Verbindung');socket.send(JSON.stringify({v:1,type:'signal',...m}));return true;});

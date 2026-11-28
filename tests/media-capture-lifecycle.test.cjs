@@ -28,7 +28,7 @@ test('screen share drops stale streams and ignores ended events from older strea
 });
 test('leaving, entering and unmount invalidate pending media permission requests',()=>{
  const code=app();
- assert.ok(code.includes('async function enter(host:boolean){sessionEpoch.current++;'));
+ assert.ok(code.includes('async function enter(host:boolean,savedId?:string){sessionEpoch.current++;'));
  assert.ok(code.includes("async function leave(){sessionEpoch.current++;currentRoom.current='';"));
  assert.ok(code.includes('return()=>{alive=false;sessionEpoch.current++;'));
 });
