@@ -1,23 +1,28 @@
 # KIZUNA – Tonquellen und Nutzungsrechte
 
-Stand: 16.11.2026.
+Stand: 28.11.2026.
 
-## Mitgelieferte optionale Signaltöne
-Drei Sounds werden vollständig aus dem eigenen Quellcode `desktop/bundled-sounds.cjs` synthetisiert und beim ausdrücklichen Klick auf „3 kostenlose KIZUNA-Signaltöne hinzufügen“ erzeugt:
-1. **KIZUNA – Tor-Signal**: kurze selbst entwickelte Folge synthetischer Sinustöne und Obertöne.
-2. **KIZUNA – Anpfiff**: kurzer frequenzmodulierter Sinuston.
-3. **KIZUNA – Stadionapplaus**: synthetisch erzeugte, rhythmisch modulierte Geräuschimpulse.
+## Grundsatz
+Mitgeliefert werden **nur echte Aufnahmen als PCM-WAV** mit nachgewiesenen Weitergaberechten. Die früheren synthetischen „KIZUNA-Signaltöne“ wurden entfernt (Masterprompt 23.11.2026: keine Pieptöne als Ersatz für Torjubel).
 
-Quellcode und Audiodaten enthalten keine fremden Aufnahmen, Vereinslieder, Realstadion-Aufnahmen, Samples oder extern heruntergeladene Dateien. Es wird keine Lizenz eines fremden Urhebers vorausgesetzt. Diese Töne sind bewusst einfache Originalsignale und keine Ersatzbehauptung für echte lizenzierte Fangesänge.
+Zulässige Lizenzen (`desktop/bundled-sounds.cjs`): `CC0-1.0`, `Public-Domain`, `Eigene-Aufnahme`, `CC-BY-4.0` (nur mit Namensnennung in der App-Doku). Unklare Rechte = kein Bundle. Keine Vereinshymnen, Fangesänge mit Liedtext oder Spielressourcen.
 
-## Fremde freie Sounddateien
-Es werden **keine ungeprüften CC0/Creative-Commons-Dateien gebündelt**. Vor Aufnahme zusätzlicher externer Sounds sind Originalquelle, Urheber, exakte Lizenzfassung, erlaubte kommerzielle Nutzung, Bearbeitungsrecht und Attribution einzeln nachzuweisen. CC-BY/SA-Bedingungen müssen erfüllt werden. Unklare Nutzungsrechte = kein Bundle.
+## Aufnahme hinzufügen
+```
+node scripts/prepare-sounds.cjs roh/torjubel.wav --id torjubel --name "Torjubel" --source https://… --author "…" --license CC0-1.0
+```
+Das Skript prüft echtes PCM (16/24 Bit), kürzt Stille, gleicht den Spitzenpegel auf −1 dBFS an, setzt 8-ms-Fades gegen Knackser, schreibt 16-Bit-PCM nach `desktop/sounds/` und trägt Herkunft/Lizenz in `desktop/sounds/manifest.json` ein. Danach die Datei **anhören** und hier eintragen. `tests/bundled-sounds.test.cjs` schlägt fehl, wenn eine Datei hier fehlt, übersteuert ist oder Angaben fehlen.
+
+Geplante Auswahl (klein und stimmig): Torjubel, Stadionapplaus, Anpfiff/Abpfiff, kurze Fanfare.
+
+## Mitgelieferte Aufnahmen
+| Datei | Name | Urheber | Lizenz | Quelle | Namensnennung |
+|---|---|---|---|---|---|
+| – | *noch keine – Quellenauswahl offen* | | | | |
 
 ## Eigene Uploads
-Nutzer können eigene WAV/MP3/OGG/FLAC-Dateien in die private lokale Bibliothek importieren. Die Weitergabe an andere Nutzer erfolgt über den vorhandenen privaten Peer-Datenkanal. Die Nutzungsrechte an den hochgeladenen Dateien sind von den Nutzern selbst zu prüfen. Der Import ist **keine** automatische Lizenzfreigabe.
+Nutzer importieren eigene WAV-, MP3-, OGG- oder FLAC-Dateien (max. 10 MB) in die private lokale Bibliothek. WAV-Dateien müssen echtes PCM sein (keine umbenannten oder komprimierten Dateien, höchstens 30 s); ungültige Dateien werden mit Begründung abgelehnt. Die Weitergabe läuft über den verschlüsselten Peer-Datenkanal. Die Rechte an eigenen Dateien prüfen die Nutzer selbst.
 
-## Technische Eigenschaften
-- WAV PCM 16 Bit, mono, 22.050 Hz; rein lokale Erzeugung, reproduzierbar.
-- Übertragung nur bei gewähltem Sound, 10-MB-Grenze und Peer-Datenkanal-Flow-Control.
-- Wiederholte Wiedergabe nutzt SHA-256-Hash-Cache und Bestätigungen.
-- Tests: `tests/bundled-sounds.test.cjs` und `tests/audio-routing.test.cjs`.
+## Technik
+- Soundboard-Sounds werden als **Datei** übertragen und bei jedem lokal abgespielt – verlustfrei, unabhängig von Sprach-/Streambandbreite. Wiederholungen nutzen den SHA-256-Cache und übertragen keine Bytes erneut.
+- „▶ Vorschau“ spielt nur lokal; „Im Raum abspielen“ für alle. Eigene Lautstärke, „Sounds stoppen“, Soundboard je Teilnehmer stummschaltbar, Ausgabegerät wird beachtet.

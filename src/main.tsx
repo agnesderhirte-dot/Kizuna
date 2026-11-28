@@ -159,6 +159,7 @@ function App(){
   await window.vox.message(msg);m.broadcast({type:'chat',id:msg.id,text:msg.text});setMessages(old=>[...old,msg].slice(-200));
  }
  async function importFile(kind:string,cameraOnly=false){const a=await window.vox.importAsset(kind);if(a){setAssets(old=>[...old.filter(x=>x.id!==a.id),a]);if(kind==='avatar'){const next={...settings!,profilePhoto:a.id};await window.vox.save(next);setSettings(next);setPublishedProfile({name:next.name,bio:next.profileBio,game:next.favoriteGame,photoId:next.profilePhoto});}if(kind==='background'){const s=cameraOnly?{...settings!,cameraBackground:a.id}:{...settings!,background:a.id};await window.vox.save(s);setSettings(s);}}}
+ async function preview(a:Asset){const data=await window.vox.asset(a.id);const url=URL.createObjectURL(new Blob([new Uint8Array(data.bytes)],{type:data.mime}));const audio=new Audio(url);audio.volume=volume.sound;playing.add(audio,url);const sink=settings?.output;if(sink&&'setSinkId' in audio)await (audio as any).setSinkId(sink).catch(()=>{});await audio.play();}
  async function sound(a:Asset){if(busy)return;setBusy(true);try{const data=await window.vox.asset(a.id);await mesh.current!.sound(new Blob([new Uint8Array(data.bytes)],{type:data.mime}));}finally{setBusy(false);}}
  if(!settings)return <div className="loading">KIZUNA wird gestartet … {error}</div>;
  const change=<K extends keyof Settings>(key:K,value:Settings[K])=>setSettings(s=>({...s!,[key]:value}));const pickSkin=(skin:Settings['skin'])=>void run(async()=>{const next={...settings!,skin};await window.vox.save(next);setSettings(s=>({...s!,skin}));setNotice('Skin gespeichert.');});const m=mesh.current;const remote=m?.remotes()||[];const videos=remote.filter(r=>r.stream.getVideoTracks().some(t=>t.readyState==='live'));const local=[...(m?.local||[])].filter(([kind])=>kind!=='voice');
@@ -190,9 +191,10 @@ function App(){
   <button type="button" onClick={()=>void run(async()=>{
    const sounds=await window.vox.installBuiltinSounds();
    setAssets(old=>[...old.filter(a=>!sounds.some(s=>s.id===a.id)),...sounds]);
-   setNotice('Drei originale KIZUNA-Signaltöne hinzugefügt. Keine geschützten Vereinsaufnahmen.');
-  })}>3 kostenlose KIZUNA-Signaltöne hinzufügen</button><label className="check"><input type="checkbox" checked={soundsAllowed} onChange={e=>setSoundsAllowed(e.target.checked)}/> Sounds anderer Teilnehmer erlauben</label><div className="sound-grid">{assets.filter(a=>a.kind==='sound').map(a=><div className="sound-library-card" key={a.id}>
-    <button type="button" disabled={busy} onClick={()=>void run(()=>sound(a))}><span>♫</span>{a.name}</button>
+   setNotice(sounds.length+' mitgelieferte Stadion-Sounds hinzugefügt. Herkunft und Lizenz: docs/SOUND_SOURCES.md.');
+  })}>Mitgelieferte Stadion-Sounds hinzufügen</button><label className="check"><input type="checkbox" checked={soundsAllowed} onChange={e=>setSoundsAllowed(e.target.checked)}/> Sounds anderer Teilnehmer erlauben</label><div className="sound-grid">{assets.filter(a=>a.kind==='sound').map(a=><div className="sound-library-card" key={a.id}>
+    <button type="button" disabled={busy} title="Im Raum für alle abspielen" onClick={()=>void run(()=>sound(a))}><span>♫</span>{a.name}</button>
+    <button type="button" className="subtle sound-preview" title="Vorschau – nur du hörst das" aria-label={`Vorschau  (nur lokal)`} onClick={()=>void run(()=>preview(a))}>▶ Vorschau</button>
     {pendingSoundRemoval===a.id?<div className="sound-removal-confirm">
      <button type="button" disabled={busy} onClick={()=>void run(async()=>{
       if(await window.vox.deleteSound(a.id)){setAssets(old=>old.filter(x=>x.id!==a.id));setNotice('Sound aus deiner lokalen Bibliothek entfernt.');}

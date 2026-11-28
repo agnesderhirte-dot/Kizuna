@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased – KIZUNA 0.4.0, Ergänzungen vom 28.11.2026 (Branch feat/kizuna-0.4.0)
+- Zusammengeführt: 0.4.0-Arbeitsstand (feat/retro-modern-skins), Masterprompt-Ergänzungen (main) und Update-Button (codex/simple-update-button).
+- **Update-Button über GitHub:** kostenloser Weg über GitHub Releases, geprüft mit dem bestehenden Ed25519-Entwicklerschlüssel, exakter Größe und SHA256; nur HTTPS zu GitHub-Hosts, kein Versionsrückschritt, keine Installation während Raum/Stream, stille Prüfung beim Start. `pnpm release:github` veröffentlicht (Token nur in der Shell). Siehe docs/GITHUB_UPDATES.md.
+- **Dauerhafte Räume:** angenommene Einladungen werden verschlüsselt gespeichert („Meine Räume“) und per Klick wieder betreten – ohne neuen Link; umbenennen/entfernen. Gastgeber benennt seinen Raum; „Einladung erneuern“ widerruft mit deutlicher Warnung alle alten Links. Mailentwurf mit Raumname und Beitrittsanleitung. Linkformat unverändert kompatibel.
+- **Qualität bei wenig Bandbreite:** hardwarebewusste Codec-Wahl (AV1/VP9/H.264 statt VP8), Sprache mit Netzpriorität und 64 kbit/s, Spielton 128 kbit/s, Profil „Wenig Upload · 1440p30 · 4 Mbit/s“.
+- **Sounds:** synthetische Signaltöne entfernt; Infrastruktur für echte, lizenzierte PCM-WAV-Aufnahmen (Aufbereitung, Manifest mit Pflichtangaben, Tests). Import prüft echtes PCM und lehnt ungültige Dateien verständlich ab. Lokale „▶ Vorschau“, die der Kollege nicht hört.
+- Testlader auf Node 26 umgestellt (Oxc-Transformer aus Vite statt entferntem `stripTypeScriptTypes` transform-Modus).
+
 ## Unreleased – geplante KIZUNA 0.4.0 (16.11.2026, noch nicht installiert oder freigegeben)
 - V1-Datenbank vor dem Upgrade automatisch als konsistenten, auf Integrität geprüften SQLite-Snapshot sichern.
 - P2P-Updateangebote bleiben auf ihren Raum beschränkt; verspätete Auswahldialoge veröffentlichen nichts im neuen Raum.
@@ -31,7 +39,7 @@
 - Lokaler Mikrofontest mit kurzer, nur im Arbeitsspeicher gehaltener Testaufnahme.
 - Benutzerprofile mit verkleinerten Fotos, Spielerbeschreibung und Lieblingsspiel über den bestehenden P2P-Kanal.
 - Spielkalender mit lokalem Windows-Hinweis bei geöffnetem KIZUNA, wöchentlicher Wiederholung, Monatsansicht, ICS-Export und manuell vorbereiteten E-Mail-/WhatsApp-Einladungen.
-- Drei optional installierbare, eigene synthetische KIZUNA-Signaltöne.
+- ~~Drei optional installierbare, eigene synthetische KIZUNA-Signaltöne.~~ (am 28.11.2026 entfernt, siehe oben)
 - Verbesserter Updatehinweis mit begrenzten Versionsänderungen, wenn ein sicher konfigurierter zentraler Releasekanal zur Verfügung steht.
 - GitHub-Actions-Build- und Regressionstests.
 - **Release-Hinweis:** Windows-/Zwei-PC-/Tonlatenz-/1440p60-Abnahme, Zertifikat und Produktivfreigabe fehlen noch. Keine automatische Veröffentlichung erfolgt.

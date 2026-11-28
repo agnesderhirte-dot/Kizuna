@@ -1,3 +1,26 @@
+# KIZUNA 0.4.0 – Übergabe 28.11.2026 (Branch feat/kizuna-0.4.0)
+
+## Stand
+Drei GitHub-Stände zusammengeführt (feat/retro-modern-skins, main, codex/simple-update-button) und die Masterprompt-Punkte Update-Button, dauerhafte Räume, Bandbreiteneffizienz und Soundboard umgesetzt. Details: CHANGELOG.md.
+
+## Geprüft (lokal, automatisiert)
+- `tsc --noEmit` bestanden; `node --test tests/*.test.cjs`: 153/153 bestanden (Node 26.13.1).
+- Neue Tests: github-updater (fremder Schlüssel, manipulierte Bytes, falsche Größe, fremde Redirect-Hosts, Downgrade, Stream-Sperre, Mehrfachklick, 404), rooms (Verschlüsselung, Neustart, Duplikate, Widerruf, Mailtext), codecs (Hardware-/Softwarewahl), wav (PCM-Prüfung, Stille, Pegel, Fades).
+
+## NICHT geprüft / offen
+- Kein gepackter Build und kein Lauf der Electron-Desktoptests in dieser Sitzung (`pnpm dist`, `scripts/smoke.cjs`).
+- Kein echter Download von GitHub: Es existiert noch kein Release mit signiertem 0.4.0-Installer.
+- Codec-Wahl nur mit Unit-Tests; welche Codecs Electron 45 auf euren GPUs wirklich mit Hardware kodiert, zeigt erst der Zwei-PC-Test (Diagnose zeigt den genutzten Codec nicht explizit).
+- Keine echten Stadionaufnahmen enthalten: Quelle/Lizenz muss noch gewählt werden (docs/SOUND_SOURCES.md). Bis dahin meldet „Mitgelieferte Stadion-Sounds hinzufügen“ das ehrlich.
+- Zwei-PC-/Zwei-Netze-Abnahme, 15-Minuten-1440p-Test und hörbarer Soundtest bei beiden Teilnehmern offen.
+- Die Ordner dieses Projekts gehören dem Windows-Benutzer der Codex-Sandbox; git braucht hier `-c safe.directory=…`.
+
+## Nächste Schritte
+1. `pnpm dist` (Version 0.4.0), Installer lokal testen, dann `pnpm release:github` oder Upload im Browser (docs/GITHUB_UPDATES.md).
+2. Beide PCs installieren 0.4.0 einmal manuell; danach Updates über den Button.
+3. Echte Sounds auswählen, mit `scripts/prepare-sounds.cjs` aufbereiten, anhören, eintragen.
+
+---
 # AKTUELLSTE ERGÄNZUNG – 0.4.0 als In-App-Update statt Neuinstallation
 
 Der Nutzer möchte **ausschließlich eine Aktualisierung der bestehenden KIZUNA-Installation**, keine manuell gestartete neue EXE. Diese Vorgabe überlagert ältere Windows-Installer-Testhinweise.

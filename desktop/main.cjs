@@ -34,7 +34,7 @@ function assetInfo(buffer,kind){
   const {nativeImage}=require('electron');const decoded=nativeImage.createFromBuffer(buffer);if(decoded.isEmpty())throw Error('Bild konnte nicht dekodiert werden');const size=decoded.getSize();if(size.width>8192||size.height>8192)throw Error('Bild maximal 8192 × 8192');return {bytes:decoded.toPNG(),mime:'image/png'};
  }
  const h=buffer.subarray(0,16);let mime;
- if(h.toString('ascii',0,4)==='RIFF'&&h.toString('ascii',8,12)==='WAVE')mime='audio/wav';
+ if(h.toString('ascii',0,4)==='RIFF'&&h.toString('ascii',8,12)==='WAVE'){require('./wav.cjs').parse(buffer);mime='audio/wav';}
  else if(h.toString('ascii',0,4)==='OggS')mime='audio/ogg';else if(h.toString('ascii',0,4)==='fLaC')mime='audio/flac';
  else if(h.toString('ascii',0,3)==='ID3'||(h[0]===255&&(h[1]&224)===224))mime='audio/mpeg';
  else throw Error('Unterstützt: WAV, MP3, OGG, FLAC');return {bytes:buffer,mime};
@@ -102,8 +102,8 @@ else {
   handle('importAsset',async arg=>{const kind=z.enum(['background','sound','emoji','avatar']).parse(arg);const picked=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:kind,extensions:kind==='sound'?['wav','mp3','ogg','flac']:['png','jpg','jpeg','webp','gif']}]});if(picked.canceled)return null;const file=picked.filePaths[0];if(fs.statSync(file).size>10*1024*1024)throw Error('Maximal 10 MB');if(db.prepare('SELECT count(*) AS n FROM assets').get().n>=100)throw Error('Bibliothek maximal 100 Dateien');const a=assetInfo(fs.readFileSync(file),kind);if(a.bytes.length>16*1024*1024)throw Error('Dekodierte Datei zu groß');const id=crypto.createHash('sha256').update(a.bytes).digest('hex');fs.writeFileSync(assetFile(id),a.bytes);const item={id,name:path.basename(file).slice(0,80),kind,mime:a.mime};db.prepare('INSERT OR REPLACE INTO assets VALUES(?,?,?,?)').run(id,item.name,kind,a.mime);return item;});
   handle('installBuiltinSounds',()=>{
    const installed=[];
-   for(const track of builtinSounds.tracks){
-    const sound=builtinSounds.synth(track.id);
+   const bundled=builtinSounds.load();
+   if(!bundled.length)throw Error('In dieser Version sind noch keine lizenzierten Stadionaufnahmen enthalten. Importiere eigene WAV-Dateien mit 
     const id=crypto.createHash('sha256').update(sound.bytes).digest('hex');
     const existing=db.prepare('SELECT * FROM assets WHERE id=?').get(id);
     if(existing){installed.push(existing);continue;}
