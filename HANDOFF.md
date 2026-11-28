@@ -10,8 +10,15 @@ Drei GitHub-Stände zusammengeführt (feat/retro-modern-skins, main, codex/simpl
 - Produktionsbuild (`vite build`) bestanden.
 - Desktop (ungepackt, zwei bzw. vier isolierte Profile auf einem PC): `scripts/smoke.cjs` PASS lokal und mit `VOXRALLY_CLOUD_TEST=1` (PeerJS). Neu `scripts/rooms-smoke.cjs` PASS lokal und über PeerJS: Beitritt per Link → Raum gespeichert → beide Apps neu gestartet → Gastgeber-Link unverändert → Wiederbeitritt per „Betreten“ ohne Link, Chat in beide Richtungen → „Einladung erneuern“ ersetzt den Link.
 
+## Installer 0.4.0 (gebaut 28.11.2026, nicht veröffentlicht)
+- `release/KIZUNA-Setup-x64.exe`, 133141307 Bytes, SHA256 `76d74c885a5de1c195bec6d7bfa619cfe3c6c1a7133f95314eeb9cbfe0050467`; `…exe.update.json` mit bestehendem Ed25519-Schlüssel signiert und gegen `desktop/update-public.pem` geprüft. Keine Authenticode-Signatur.
+- Gebaut im kurzen Staging-Pfad `Documents/Codex/vr-build-01a1c9` (gleiches Lockfile, ohne privaten Schlüssel), signiert im Projekt. Alter 0.3.2-Installer umbenannt zu `release/KIZUNA-Setup-x64-0.3.2.exe`.
+- Paketinhalt geprüft: neue Module, Manifest, Releasekanal `agnesderhirte-dot/Kizuna`, nur öffentlicher Schlüssel.
+- Gepackte EXE: `smoke.cjs` PASS (lokal und PeerJS), `package-smoke.cjs` PASS, `rooms-smoke.cjs` PASS (PeerJS).
+- Live-Abfrage der GitHub-API: noch kein Release → Button meldet „aktuell“.
+
 ## NICHT geprüft / offen
-- Kein gepackter Build/Installer in dieser Sitzung (`pnpm dist`).
+- Installer nicht installiert (kein Überschreiben eines Nutzerprofils) und nicht veröffentlicht; Update-Download von einem echten GitHub Release erst nach Veröffentlichung prüfbar.
 - Kein echter Download von GitHub: Es existiert noch kein Release mit signiertem 0.4.0-Installer.
 - Codec-Wahl nur mit Unit-Tests; welche Codecs Electron 45 auf euren GPUs wirklich mit Hardware kodiert, zeigt erst der Zwei-PC-Test (Diagnose zeigt den genutzten Codec nicht explizit).
 - Keine echten Stadionaufnahmen enthalten: Quelle/Lizenz muss noch gewählt werden (docs/SOUND_SOURCES.md). Bis dahin meldet „Mitgelieferte Stadion-Sounds hinzufügen“ das ehrlich.

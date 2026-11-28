@@ -8,7 +8,7 @@ const {_electron:electron}=require('@playwright/test');const assert=require('nod
 const root=path.resolve(__dirname,'..');const runId='rooms-'+Date.now();const cloud=!!process.env.VOXRALLY_CLOUD_TEST;
 const open=[];
 async function launch(label){
- const app=await electron.launch({args:[root,'--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'],env:{...process.env,ELECTRON_RUN_AS_NODE:undefined,VOXRALLY_TEST_DATA:path.join(root,'.test-data',runId,label)}});
+ const app=await electron.launch({executablePath:process.env.VOXRALLY_EXE,args:[...(process.env.VOXRALLY_EXE?[]:[root]),'--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'],env:{...process.env,ELECTRON_RUN_AS_NODE:undefined,VOXRALLY_TEST_DATA:path.join(root,'.test-data',runId,label)}});
  open.push(app);const page=await app.firstWindow();page.setDefaultTimeout(20000);
  page.on('pageerror',e=>console.log(label,'pageerror',e.message));
  await page.getByRole('heading',{name:'Zusammen spielt’s sich besser.'}).waitFor();
