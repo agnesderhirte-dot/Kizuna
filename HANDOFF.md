@@ -10,7 +10,11 @@ Drei GitHub-Stände zusammengeführt (feat/retro-modern-skins, main, codex/simpl
 - Produktionsbuild (`vite build`) bestanden.
 - Desktop (ungepackt, zwei bzw. vier isolierte Profile auf einem PC): `scripts/smoke.cjs` PASS lokal und mit `VOXRALLY_CLOUD_TEST=1` (PeerJS). Neu `scripts/rooms-smoke.cjs` PASS lokal und über PeerJS: Beitritt per Link → Raum gespeichert → beide Apps neu gestartet → Gastgeber-Link unverändert → Wiederbeitritt per „Betreten“ ohne Link, Chat in beide Richtungen → „Einladung erneuern“ ersetzt den Link.
 
-## Installer 0.4.0 (gebaut 28.11.2026, nicht veröffentlicht)
+## Release v0.4.0 veröffentlicht (28.11.2026)
+- https://github.com/agnesderhirte-dot/Kizuna/releases/tag/v0.4.0 (Tag aus feat/kizuna-0.4.0, „Latest“), per gh hochgeladen.
+- Live geprüft mit github-updater.cjs als 0.3.2: Angebot 0.4.0 erkannt, 127 MB in 18 s geladen, Größe + SHA256 + Ed25519 bestanden; als 0.4.0 → „aktuell“.
+
+## Installer 0.4.0 (gebaut 28.11.2026)
 - `release/KIZUNA-Setup-x64.exe`, 133141307 Bytes, SHA256 `76d74c885a5de1c195bec6d7bfa619cfe3c6c1a7133f95314eeb9cbfe0050467`; `…exe.update.json` mit bestehendem Ed25519-Schlüssel signiert und gegen `desktop/update-public.pem` geprüft. Keine Authenticode-Signatur.
 - Gebaut im kurzen Staging-Pfad `Documents/Codex/vr-build-01a1c9` (gleiches Lockfile, ohne privaten Schlüssel), signiert im Projekt. Alter 0.3.2-Installer umbenannt zu `release/KIZUNA-Setup-x64-0.3.2.exe`.
 - Paketinhalt geprüft: neue Module, Manifest, Releasekanal `agnesderhirte-dot/Kizuna`, nur öffentlicher Schlüssel.
