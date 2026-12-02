@@ -39,6 +39,16 @@ test('screen uses hardware H.265 when it is the only hardware codec; cameras nev
  assert.equal((await chooseVideoOrder({width:2560,height:1440,fps:60,bitrate:18e6},withH265,avOne,{allowH265:true}))[0],'video/AV1');
  assert.equal((await chooseVideoOrder({width:2560,height:1440,fps:60,bitrate:18e6},all,onlyH265,{allowH265:true}))[0],'video/H264');
 });
+test('each sender picks its own codec from the negotiated list, regardless of the remote order',async()=>{
+ const {pickSendCodec}=await codecs();
+ // Reihenfolge so, wie die Gegenseite sie auf einer geteilten Leitung festgelegt hat (AV1 zuerst).
+ const negotiated=[{mimeType:'video/AV1'},{mimeType:'video/rtx'},{mimeType:'video/VP8'},{mimeType:'video/VP9'},{mimeType:'video/H264',sdpFmtpLine:'x'},{mimeType:'video/H265'},{mimeType:'video/red'}];
+ assert.equal(pickSendCodec(negotiated,['video/H265','video/AV1','video/VP9','video/H264','video/VP8'],true).mimeType,'video/H265');
+ assert.equal(pickSendCodec(negotiated,['video/H265','video/VP9','video/VP8'],false).mimeType,'video/VP9');
+ assert.equal(pickSendCodec(negotiated.filter(c=>c.mimeType!=='video/H265'),['video/H265','video/H264'],true).sdpFmtpLine,'x');
+ assert.equal(pickSendCodec([{mimeType:'video/rtx'}],['video/rtx'],true),undefined);
+ assert.equal(pickSendCodec([],['video/VP9'],true),undefined);
+});
 test('voice gets priority and clear bitrate; game/system audio gets music quality',async()=>{
  const {audioEncoding}=await codecs();
  assert.deepEqual(audioEncoding('voice'),{maxBitrate:64000,priority:'high',networkPriority:'high'});

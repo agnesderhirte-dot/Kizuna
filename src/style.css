@@ -265,3 +265,4 @@
 .muted{opacity:.7;font-size:12px}
 .confirm{margin-top:10px;padding:10px;border:1px solid #ff7a7a66;border-radius:8px;background:#ff505014}.confirm p{font-size:12px;margin:0 0 8px}
 button.danger{background:#d64545;color:#fff;border-color:#d64545}
+.quality>summary{cursor:pointer;color:#9aa7b4;font-size:.85em;user-select:none}

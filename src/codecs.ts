@@ -14,6 +14,8 @@ type EncodingInfo=(config:any)=>Promise<{supported:boolean;powerEfficient:boolea
 
 const VIDEO_PREFERENCE=['video/AV1','video/VP9','video/H264'];
 export const H265='video/H265';
+/** Entfernt H.265 aus einer Codec-Liste. Seit 0.4.2 wird H.265 nie ausgehandelt (siehe Mesh.excludeH265). */
+export function withoutH265<T extends {mimeType:string}>(codecs:T[]):T[]{return codecs.filter(c=>c.mimeType.toLowerCase()!==H265.toLowerCase());}
 const HELPERS=new Set(['video/rtx','video/red','video/ulpfec','video/flexfec-03']);
 
 /** Sortiert Capabilities: gewünschte Codecs zuerst (in dieser Reihenfolge), Rest dahinter, Hilfscodecs zuletzt. */
@@ -42,6 +44,22 @@ export async function chooseVideoOrder(target:EncodeTarget,available:string[],en
  const heavy=target.fps>=60&&target.height>=1440;
  const order=heavy?['video/H264','video/VP9','video/AV1']:['video/VP9','video/H264','video/AV1'];
  return [...order.filter(has),'video/VP8'];
+}
+
+/**
+ * Wählt den Sende-Codec eines einzelnen Senders aus den ausgehandelten Codecs.
+ * Nötig, weil WebRTC Hin- und Rückrichtung auf einer Leitung (m-line) bündelt: Dort legt die Seite, die
+ * verhandelt, die Reihenfolge fest – z. B. bestimmte die Kamera-Reihenfolge des Freundes (AV1) den Codec
+ * für den eigenen Bildschirm (gemessen 02.12.2026: Bildschirm AV1 Software, Kamera H.265 Hardware).
+ * Mit encodings[].codec wählt jeder Sender unabhängig. Hilfscodecs und (für Kameras) H.265 sind nie Ziel.
+ */
+export function pickSendCodec<T extends {mimeType:string}>(negotiated:T[],order:string[],allowH265:boolean):T|undefined{
+ for(const mime of order){
+  if(!allowH265&&mime.toLowerCase()===H265.toLowerCase())continue;
+  const hit=negotiated.find(c=>c.mimeType.toLowerCase()===mime.toLowerCase()&&!HELPERS.has(c.mimeType.toLowerCase()));
+  if(hit)return hit;
+ }
+ return undefined;
 }
 
 /** Bitrate- und Prioritätswerte für Tonspuren: Sprache klar und bevorzugt, Spielton/Systemton in Musikqualität. */

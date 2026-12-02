@@ -1,6 +1,6 @@
 import type {Chat,Settings} from './types';
 import {isAllowedReaction} from './reactions';
-import {orderCodecs,chooseVideoOrder,audioEncoding,H265} from './codecs';
+import {orderCodecs,chooseVideoOrder,audioEncoding,pickSendCodec,withoutH265} from './codecs';
 const VIDEO_JITTER_BUFFER_MS=100;
 export type SharedProfile={name:string;photo:string;bio:string;game:string};
 /** Correct for one-way network transit when a recent ping/pong clock estimate exists. */
@@ -41,7 +41,7 @@ export class Mesh {
    const available=(globalThis.RTCRtpSender?.getCapabilities?.('video')?.codecs||[]).map(c=>c.mimeType);if(!available.length)return;
    const mc=(globalThis.navigator as any)?.mediaCapabilities;const info=mc?.encodingInfo?(cfg:any)=>mc.encodingInfo(cfg):undefined;
    const cam=Number(s.cameraResolution)||1080;
-   const [screen,camera]=await Promise.all([chooseVideoOrder({width:Math.round(height*16/9),height,fps:Number(s.fps),bitrate:s.bitrate*1e6},available,info,{allowH265:true}),chooseVideoOrder({width:Math.round(cam*16/9),height:cam,fps:30,bitrate:s.cameraBitrate*1e6},available,info)]);
+   const [screen,camera]=await Promise.all([chooseVideoOrder({width:Math.round(height*16/9),height,fps:Number(s.fps),bitrate:s.bitrate*1e6},available,info),chooseVideoOrder({width:Math.round(cam*16/9),height:cam,fps:30,bitrate:s.cameraBitrate*1e6},available,info)]);
    if(key===this.codecKey)this.videoOrder={screen,camera};
   }catch{/* Standardreihenfolge behalten */}
  }
@@ -51,10 +51,24 @@ export class Mesh {
   try{
    if(sender.track?.kind!=='video')return;const t=pc.getTransceivers().find(x=>x.sender===sender);const caps=globalThis.RTCRtpReceiver?.getCapabilities?.('video')?.codecs;
    if(!t||!caps?.length||typeof t.setCodecPreferences!=='function')return;
-   // Kameras nie H.265 anbieten (kein Software-Rückfall in Chromium, siehe codecs.ts).
    const camera=this.kindOf(sender.track)==='camera';
-   t.setCodecPreferences(orderCodecs(camera?caps.filter(c=>c.mimeType.toLowerCase()!==H265.toLowerCase()):caps,camera?this.videoOrder.camera:this.videoOrder.screen));
+   t.setCodecPreferences(orderCodecs(withoutH265(caps),camera?this.videoOrder.camera:this.videoOrder.screen));
   }catch{/* Browser lehnt Präferenz ab: Standardaushandlung */}
+ }
+ /**
+  * H.265 auf allen Video-Leitungen ausschließen, auch auf reinen Empfangsleitungen – so kann auch eine
+  * Gegenstelle mit 0.4.1 kein H.265 mehr senden. Gemessen 02.12.2026 (AMD RX 9060 XT): Hardware-Dekodierung
+  * verlor bei 2560×1440 rund die Hälfte der Bilder; im echten Einsatz folgten Schwarzbild und App-Absturz.
+  */
+ private excludeH265(pc:RTCPeerConnection){
+  try{
+   const caps=globalThis.RTCRtpReceiver?.getCapabilities?.('video')?.codecs;if(!caps?.length||typeof pc.getTransceivers!=='function')return;
+   for(const t of pc.getTransceivers()){
+    if(t.receiver.track?.kind!=='video'||t.currentDirection==='stopped'||typeof t.setCodecPreferences!=='function')continue;
+    const camera=this.kindOf(t.sender.track)==='camera';
+    try{t.setCodecPreferences(orderCodecs(withoutH265(caps),camera?this.videoOrder.camera:this.videoOrder.screen));}catch{/* nächste Leitung */}
+   }
+  }catch{/* Standardaushandlung */}
  }
  transport:(message:{to:string;data:unknown})=>Promise<unknown>=(message)=>window.vox.signal(message);
  async signal(id:string,data:any){const payload=data.description?{description:{type:data.description.type,sdp:data.description.sdp}}:data;await this.transport({to:id,data:payload}).catch(()=>this.onError('Signaling-Nachricht konnte nicht gesendet werden'));}
@@ -65,7 +79,7 @@ export class Mesh {
   pc.onicecandidate=e=>{if(e.candidate)this.signal(id,{candidate:e.candidate.toJSON()});};
   // Let the joining peer offer first, so the initial offer always includes SCTP.
   // A media-only offer can otherwise roll back its data channels in Chromium.
-  pc.onnegotiationneeded=async()=>{if(!initiator&&!pc.remoteDescription)return;try{p.making=true;await pc.setLocalDescription();await this.signal(id,{description:pc.localDescription});}catch{this.onError('Medienverhandlung fehlgeschlagen');}finally{p.making=false;}};
+  pc.onnegotiationneeded=async()=>{if(!initiator&&!pc.remoteDescription)return;try{p.making=true;this.excludeH265(pc);await pc.setLocalDescription();await this.signal(id,{description:pc.localDescription});}catch{this.onError('Medienverhandlung fehlgeschlagen');}finally{p.making=false;}};
   pc.ontrack=e=>{const stream=e.streams[0];if(!stream)return;
    // Kleiner fester Wiedergabepuffer: Netzschwankungen werden geglättet, statt Bilder ruckweise anzuzeigen.
    if(e.track.kind==='video'&&'jitterBufferTarget' in e.receiver){try{(e.receiver as RTCRtpReceiver&{jitterBufferTarget:number|null}).jitterBufferTarget=VIDEO_JITTER_BUFFER_MS;}catch{/* nicht unterstützt */}}
@@ -110,7 +124,7 @@ export class Mesh {
   return pending;
  }
  async receiveOrdered(p:Peer,data:any){if(this.peers.get(p.id)!==p||!data||typeof data!=='object')return;const pc=p.pc;const id=p.id;
-  try{if(data.description){const d=data.description;if(!['offer','answer'].includes(d.type)||typeof d.sdp!=='string'||d.sdp.length>58000)return;const collision=d.type==='offer'&&(p.making||(pc.signalingState!=='stable'&&!p.answerPending));p.ignore=this.self.localeCompare(id)<0&&collision;if(p.ignore)return;p.answerPending=d.type==='answer';await pc.setRemoteDescription(d);p.answerPending=false;for(const c of p.candidates)await pc.addIceCandidate(c);p.candidates=[];if(d.type==='offer'){await pc.setLocalDescription();await this.signal(id,{description:pc.localDescription});}}
+  try{if(data.description){const d=data.description;if(!['offer','answer'].includes(d.type)||typeof d.sdp!=='string'||d.sdp.length>58000)return;const collision=d.type==='offer'&&(p.making||(pc.signalingState!=='stable'&&!p.answerPending));p.ignore=this.self.localeCompare(id)<0&&collision;if(p.ignore)return;p.answerPending=d.type==='answer';await pc.setRemoteDescription(d);p.answerPending=false;for(const c of p.candidates)await pc.addIceCandidate(c);p.candidates=[];if(d.type==='offer'){this.excludeH265(pc);await pc.setLocalDescription();await this.signal(id,{description:pc.localDescription});}void this.bitrate().catch(()=>{});}
    else if(data.candidate&&!p.ignore&&validIceCandidate(data.candidate)){if(pc.remoteDescription)await pc.addIceCandidate(data.candidate);else if(p.candidates.length<128)p.candidates.push(data.candidate);}
   }catch(e){if(!p.ignore){console.warn('RTC negotiation failed',e instanceof Error?e.name:'Error',pc.signalingState);this.onError('Medienverhandlung fehlgeschlagen. Verbindung wird erneut versucht.');this.recover(p,1000);}}finally{p.answerPending=false;}
  }
@@ -197,7 +211,7 @@ export class Mesh {
  }
  setSpeaking(active:boolean){if(this.localSpeaking!==active){this.localSpeaking=active;this.onSpeaking();}this.broadcast({type:'speaking',active});}
  setLocal(kind:string,stream?:MediaStream){if(kind==='voice'&&!stream)this.setSpeaking(false);const old=this.local.get(kind);for(const p of this.peers.values()){if(old)for(const sender of p.pc.getSenders())if(sender.track&&old.getTracks().includes(sender.track))p.pc.removeTrack(sender);if(stream)for(const t of stream.getTracks())this.tuneSender(p.pc,p.pc.addTrack(t,stream));}old?.getTracks().forEach(t=>t.stop());if(stream)this.local.set(kind,stream);else this.local.delete(kind);this.broadcast({type:'labels',labels:this.labels()});this.onChange();void this.bitrate().catch(()=>{});}
- async bitrate(){void this.prepareCodecs();for(const p of this.peers.values())for(const sender of p.pc.getSenders()){
+ async bitrate(){await this.prepareCodecs();for(const p of this.peers.values())for(const sender of p.pc.getSenders()){
  if(sender.track?.kind==='audio'){
   const params=sender.getParameters();const e=params.encodings?.[0];if(!e)continue;const want=audioEncoding(this.kindOf(sender.track));
   if(e.maxBitrate===want.maxBitrate&&e.priority===want.priority&&e.networkPriority===want.networkPriority)continue;
@@ -205,12 +219,20 @@ export class Mesh {
  }
  if(sender.track?.kind!=='video')continue;
  const params=sender.getParameters();if(!params.encodings.length)continue;
- const camera=this.local.get('camera')?.getVideoTracks().includes(sender.track);
+ const camera=!!this.local.get('camera')?.getVideoTracks().includes(sender.track);
  const maxBitrate=(camera?this.settings.cameraBitrate:this.settings.bitrate)*1e6;
  const degradationPreference=camera?'balanced':this.settings.profile==='detail'?'maintain-resolution':this.settings.profile==='motion'?'maintain-framerate':'balanced';
- if(params.degradationPreference===degradationPreference&&params.encodings.every(e=>e.maxBitrate===maxBitrate))continue;
- params.degradationPreference=degradationPreference;for(const e of params.encodings)e.maxBitrate=maxBitrate;
- await sender.setParameters(params).catch(()=>{});
+ // Eigenen Sende-Codec erzwingen, unabhängig von der Reihenfolge der Gegenseite (siehe pickSendCodec).
+ type Enc=RTCRtpEncodingParameters&{codec?:{mimeType:string;sdpFmtpLine?:string}};
+ const encodings=params.encodings as Enc[];
+ const codec=pickSendCodec((params as RTCRtpSendParameters&{codecs?:{mimeType:string;sdpFmtpLine?:string}[]}).codecs||[],camera?this.videoOrder.camera:this.videoOrder.screen,false);
+ const codecOk=!codec||encodings.every(e=>e.codec?.mimeType===codec.mimeType&&(e.codec?.sdpFmtpLine||'')===(codec.sdpFmtpLine||''));
+ if(params.degradationPreference===degradationPreference&&encodings.every(e=>e.maxBitrate===maxBitrate)&&codecOk)continue;
+ params.degradationPreference=degradationPreference;for(const e of encodings){e.maxBitrate=maxBitrate;if(codec)e.codec=codec;}
+ await sender.setParameters(params).catch(async()=>{
+  // Codec-Wahl abgelehnt (ältere Engine): Bitrate trotzdem setzen.
+  if(!codec)return;const retry=sender.getParameters();retry.degradationPreference=degradationPreference;for(const e of retry.encodings)e.maxBitrate=maxBitrate;await sender.setParameters(retry).catch(()=>{});
+ });
  }}
  async sound(blob:Blob){
   if(blob.size<1||blob.size>10*1024*1024||!['audio/wav','audio/mpeg','audio/ogg','audio/flac'].includes(blob.type))throw Error('Soundformat oder Größe nicht zulässig.');

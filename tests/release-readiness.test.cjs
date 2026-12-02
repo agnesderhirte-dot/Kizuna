@@ -8,7 +8,7 @@ const read=rel=>fs.readFileSync(path.join(root,rel),'utf8');
 const pkg=JSON.parse(read('package.json'));
 
 test('unreleased feature branch has a newer version while retaining existing installed application identity',()=>{
- assert.equal(pkg.version,'0.4.1');
+ assert.equal(pkg.version,'0.4.2');
  assert.equal(pkg.build.appId,'de.voxrally.desktop');
  assert.equal(pkg.build.win.executableName,'VoxRally');
  assert.ok(pkg.build.protocols.some(p=>p.schemes.includes('voxrally')));

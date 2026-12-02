@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2 – 02.12.2026 – Stabilität: H.265 wieder deaktiviert
+- **H.265 vollständig abgeschaltet** (Senden und Empfangen, auch gegenüber Gegenstellen mit 0.4.1). Nach dem Update auf 0.4.1 traten im echten Einsatz Schwarzbild und ein App-Absturz auf. Messung auf AMD RX 9060 XT: Hardware-Dekodierung von H.265 verlor bei 2560×1440 und 2558×1070 etwa die Hälfte der Bilder (80 von 170). Codec-Wahl wieder wie 0.4.0 (AV1/VP9/H.264, Hardware bevorzugt).
+- **Fehler aus dem echten Zwei-PC-Test behoben:** WebRTC bündelt Hin- und Rückrichtung auf gemeinsamen Leitungen. Dadurch bestimmte die Kamera-Einstellung des Freundes den Codec für den eigenen Bildschirm. Gemessen in 0.4.1: Bildschirm AV1 in Software (2558×1070, 28 FPS, 2,5 Mbit/s), Kamera H.265 in Hardware – genau vertauscht. Jetzt legt jeder Sender seinen Codec selbst fest (`encodings[].codec`); die Gegenrichtung bleibt unberührt.
+- Sendeparameter werden nach jeder abgeschlossenen Verhandlung neu gesetzt, erst nachdem die Codec-Prüfung fertig ist.
+- Verbindungsdiagnose ist standardmäßig eingeklappt („Verbindungsdiagnose“ zum Aufklappen), statt während des Streams ständig sichtbar zu sein.
+- Diagnose-Anzeige: Gleichlautende Zeilen (z. B. zwei Audio-Sender) ließen die Liste bei jeder Messung weiter wachsen. Behoben.
+
 ## 0.4.1 – 02.12.2026 – Flüssigere Bildschirmübertragung
 - **Hardware-H.265 für den Bildschirm:** Auf Grafikkarten, die nur H.265 in Hardware kodieren (gemessen: AMD RX 9060 XT unter Electron 45), lief 1440p60 bisher in Software und fiel auf 540p–1080p zurück. Jetzt wird H.265 für den Bildschirm bevorzugt, wenn es der einzige passende Hardware-Encoder ist (AV1/VP9 mit Hardware bleiben vorn). Kann die Gegenseite kein H.265 empfangen, wird automatisch der nächste Codec genutzt.
 - Kameras bekommen nie H.265 (kein Software-Rückfall in Chromium; sehr kleine Kamerabilder würden sonst schwarz bleiben).
