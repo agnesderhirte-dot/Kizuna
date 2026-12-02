@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1 – 02.12.2026 – Flüssigere Bildschirmübertragung
+- **Hardware-H.265 für den Bildschirm:** Auf Grafikkarten, die nur H.265 in Hardware kodieren (gemessen: AMD RX 9060 XT unter Electron 45), lief 1440p60 bisher in Software und fiel auf 540p–1080p zurück. Jetzt wird H.265 für den Bildschirm bevorzugt, wenn es der einzige passende Hardware-Encoder ist (AV1/VP9 mit Hardware bleiben vorn). Kann die Gegenseite kein H.265 empfangen, wird automatisch der nächste Codec genutzt.
+- Kameras bekommen nie H.265 (kein Software-Rückfall in Chromium; sehr kleine Kamerabilder würden sonst schwarz bleiben).
+- 100 ms Wiedergabepuffer für empfangenes Video glättet Internet-Schwankungen.
+- Diagnose zeigt Codec mit „(Hardware)/(Software)“ und ob PC-Leistung oder Upload begrenzt.
+- Desktop-Testskripte laufen stumm (`--mute-audio`).
+
 ## Unreleased – KIZUNA 0.4.0, Ergänzungen vom 28.11.2026 (Branch feat/kizuna-0.4.0)
 - Zusammengeführt: 0.4.0-Arbeitsstand (feat/retro-modern-skins), Masterprompt-Ergänzungen (main) und Update-Button (codex/simple-update-button).
 - **Update-Button über GitHub:** kostenloser Weg über GitHub Releases, geprüft mit dem bestehenden Ed25519-Entwicklerschlüssel, exakter Größe und SHA256; nur HTTPS zu GitHub-Hosts, kein Versionsrückschritt, keine Installation während Raum/Stream, stille Prüfung beim Start. `pnpm release:github` veröffentlicht (Token nur in der Shell). Siehe docs/GITHUB_UPDATES.md.

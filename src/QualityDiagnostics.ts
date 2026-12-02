@@ -7,6 +7,7 @@ type Stat = {
  bytesSent?:number;bytesReceived?:number;packetsLost?:number;packetsReceived?:number;
  jitter?:number;jitterBufferDelay?:number;jitterBufferEmittedCount?:number;concealedSamples?:number;totalSamplesReceived?:number;framesPerSecond?:number;frameWidth?:number;frameHeight?:number;
  framesDropped?:number;framesDecoded?:number;freezeCount?:number;
+ powerEfficientEncoder?:boolean;powerEfficientDecoder?:boolean;qualityLimitationReason?:string;
  roundTripTime?:number;currentRoundTripTime?:number;
  codecId?:string;mimeType?:string;selectedCandidatePairId?:string;
  localCandidateId?:string;remoteCandidateId?:string;candidateType?:string;
@@ -61,7 +62,11 @@ export class QualityDiagnostics {
     let suffix='';
     if(lossPct!==undefined)suffix+=` · Paketverlust ${lossPct.toFixed(1)} %`;
     if(direction==='Empfang'&&drop!==undefined&&decoded!==undefined)suffix+=` · verworfene Frames +${Math.round(drop)}`;
-    lines.push(`${peerName} · Video ${direction}: ${resolution} · ${fps??'?'} FPS · ${mbps===undefined?'Bitrate wird ermittelt':mbps.toFixed(2)+' Mbit/s'}${codec?' · '+codec:''}${suffix}`);
+    const hardware=direction==='Senden'?s.powerEfficientEncoder:s.powerEfficientDecoder;
+    const codecText=codec?codec+(hardware===true?' (Hardware)':hardware===false?' (Software)':''):'';
+    const limits:Record<string,string>={cpu:'PC-Leistung',bandwidth:'Upload/Netz'};
+    if(direction==='Senden'&&s.qualityLimitationReason&&limits[s.qualityLimitationReason])suffix+=` · begrenzt durch ${limits[s.qualityLimitationReason]}`;
+    lines.push(`${peerName} · Video ${direction}: ${resolution} · ${fps??'?'} FPS · ${mbps===undefined?'Bitrate wird ermittelt':mbps.toFixed(2)+' Mbit/s'}${codecText?' · '+codecText:''}${suffix}`);
    }else{
     if(direction==='Empfang'&&lossPct!==undefined)outcome.audioLossPct=lossPct;
     const bufferDelay=old?delta(s.jitterBufferDelay,old.jitterBufferDelay):undefined;

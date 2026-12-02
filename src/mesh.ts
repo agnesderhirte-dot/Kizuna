@@ -1,6 +1,7 @@
 import type {Chat,Settings} from './types';
 import {isAllowedReaction} from './reactions';
-import {orderCodecs,chooseVideoOrder,audioEncoding} from './codecs';
+import {orderCodecs,chooseVideoOrder,audioEncoding,H265} from './codecs';
+const VIDEO_JITTER_BUFFER_MS=100;
 export type SharedProfile={name:string;photo:string;bio:string;game:string};
 /** Correct for one-way network transit when a recent ping/pong clock estimate exists. */
 export function soundStartDelay(now:number,at:number,offset:number,lastSync:number,fallback:number|undefined):number|null{
@@ -40,7 +41,7 @@ export class Mesh {
    const available=(globalThis.RTCRtpSender?.getCapabilities?.('video')?.codecs||[]).map(c=>c.mimeType);if(!available.length)return;
    const mc=(globalThis.navigator as any)?.mediaCapabilities;const info=mc?.encodingInfo?(cfg:any)=>mc.encodingInfo(cfg):undefined;
    const cam=Number(s.cameraResolution)||1080;
-   const [screen,camera]=await Promise.all([chooseVideoOrder({width:Math.round(height*16/9),height,fps:Number(s.fps),bitrate:s.bitrate*1e6},available,info),chooseVideoOrder({width:Math.round(cam*16/9),height:cam,fps:30,bitrate:s.cameraBitrate*1e6},available,info)]);
+   const [screen,camera]=await Promise.all([chooseVideoOrder({width:Math.round(height*16/9),height,fps:Number(s.fps),bitrate:s.bitrate*1e6},available,info,{allowH265:true}),chooseVideoOrder({width:Math.round(cam*16/9),height:cam,fps:30,bitrate:s.cameraBitrate*1e6},available,info)]);
    if(key===this.codecKey)this.videoOrder={screen,camera};
   }catch{/* Standardreihenfolge behalten */}
  }
@@ -50,7 +51,9 @@ export class Mesh {
   try{
    if(sender.track?.kind!=='video')return;const t=pc.getTransceivers().find(x=>x.sender===sender);const caps=globalThis.RTCRtpReceiver?.getCapabilities?.('video')?.codecs;
    if(!t||!caps?.length||typeof t.setCodecPreferences!=='function')return;
-   t.setCodecPreferences(orderCodecs(caps,this.kindOf(sender.track)==='camera'?this.videoOrder.camera:this.videoOrder.screen));
+   // Kameras nie H.265 anbieten (kein Software-Rückfall in Chromium, siehe codecs.ts).
+   const camera=this.kindOf(sender.track)==='camera';
+   t.setCodecPreferences(orderCodecs(camera?caps.filter(c=>c.mimeType.toLowerCase()!==H265.toLowerCase()):caps,camera?this.videoOrder.camera:this.videoOrder.screen));
   }catch{/* Browser lehnt Präferenz ab: Standardaushandlung */}
  }
  transport:(message:{to:string;data:unknown})=>Promise<unknown>=(message)=>window.vox.signal(message);
@@ -63,7 +66,10 @@ export class Mesh {
   // Let the joining peer offer first, so the initial offer always includes SCTP.
   // A media-only offer can otherwise roll back its data channels in Chromium.
   pc.onnegotiationneeded=async()=>{if(!initiator&&!pc.remoteDescription)return;try{p.making=true;await pc.setLocalDescription();await this.signal(id,{description:pc.localDescription});}catch{this.onError('Medienverhandlung fehlgeschlagen');}finally{p.making=false;}};
-  pc.ontrack=e=>{const stream=e.streams[0];if(!stream)return;if(!p.streams.has(stream.id)&&p.streams.size>=8){e.track.stop();return;}p.streams.set(stream.id,stream);stream.onremovetrack=()=>{if(!stream.getTracks().length)p.streams.delete(stream.id);this.onChange();};e.track.onended=()=>this.onChange();this.onChange();};
+  pc.ontrack=e=>{const stream=e.streams[0];if(!stream)return;
+   // Kleiner fester Wiedergabepuffer: Netzschwankungen werden geglättet, statt Bilder ruckweise anzuzeigen.
+   if(e.track.kind==='video'&&'jitterBufferTarget' in e.receiver){try{(e.receiver as RTCRtpReceiver&{jitterBufferTarget:number|null}).jitterBufferTarget=VIDEO_JITTER_BUFFER_MS;}catch{/* nicht unterstützt */}}
+   if(!p.streams.has(stream.id)&&p.streams.size>=8){e.track.stop();return;}p.streams.set(stream.id,stream);stream.onremovetrack=()=>{if(!stream.getTracks().length)p.streams.delete(stream.id);this.onChange();};e.track.onended=()=>this.onChange();this.onChange();};
   pc.onconnectionstatechange=()=>{this.onChange();console.info('RTC state',pc.connectionState,pc.iceConnectionState);if(pc.connectionState==='connected'){clearTimeout(p.retry);p.retry=undefined;p.restarts=0;void this.bitrate().catch(()=>{});}else if(['failed','disconnected'].includes(pc.connectionState))this.recover(p,pc.connectionState==='failed'?1000:5000);};
   pc.onicecandidateerror=e=>{if(e.errorCode===701)console.warn('ICE server unreachable; no relay route confirmed');};
   this.recover(p,25000);

@@ -13,7 +13,7 @@ const testData=path.join(root,'.test-data','packaged-'+process.pid);
   const exe=process.env.VOXRALLY_EXE||path.join(root,'release','win-unpacked','VoxRally.exe');
   assert.ok(fs.existsSync(exe),'Packaged KIZUNA executable was not created: '+exe);
   app=await electron.launch({
-   executablePath:exe,args:['--disable-gpu'],
+   executablePath:exe,args:['--disable-gpu','--mute-audio'],
    env:{...process.env,ELECTRON_RUN_AS_NODE:undefined,VOXRALLY_TEST_DATA:testData}
   });
   const page=await app.firstWindow();
