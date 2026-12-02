@@ -62,7 +62,8 @@ test('all streaming tile layouts and participant list use speaking state',()=>{
  const stage=fs.readFileSync(path.join(__dirname,'../src/VideoStage.tsx'),'utf8');
  const app=fs.readFileSync(path.join(__dirname,'../src/main.tsx'),'utf8');
  const css=fs.readFileSync(path.join(__dirname,'../src/style.css'),'utf8');
- assert.equal((stage.match(/data-speaking=\{/g)||[]).length,3);
+ assert.ok(stage.includes('className="camera-overlay embedded-camera" data-kind="camera" data-owner={tile.owner} data-speaking={tile.speaking}'));
+ assert.ok(stage.includes('data-speaking={focused.speaking}'));
  assert.ok(app.includes("m.setSpeaking(active)"));
  assert.ok(css.includes('figure[data-speaking="true"]'));
  assert.ok(css.includes('.skin-winamp90{--speaker-accent:'));

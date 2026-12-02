@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {settings}=require('../desktop/security.cjs');
-const skins=['original','classic18','purple22','matchday24','portal27','winamp90','messenger03','neonwave','glassmodern'];
+const skins=['original','classic18','purple22','matchday24','portal27','winamp90','messenger03','neonwave','glassmodern','indigostream'];
 
 test('legacy and new skins are accepted by settings validation',()=>{
  for(const id of skins)assert.equal(settings.shape.skin.safeParse(id).success,true,id);
@@ -11,9 +11,9 @@ test('legacy and new skins are accepted by settings validation',()=>{
  assert.equal(settings.shape.skin.safeParse(undefined).data,'original');
 });
 
-test('all nine skins are selectable, and every new skin has CSS styling',()=>{
+test('all skins are selectable, and every new skin has CSS styling',()=>{
  const picker=fs.readFileSync(path.join(__dirname,'../src/SkinPicker.tsx'),'utf8');
- const css=fs.readFileSync(path.join(__dirname,'../src/style.css'),'utf8');
+ const css=fs.readFileSync(path.join(__dirname,'../src/style.css'),'utf8')+fs.readFileSync(path.join(__dirname,'../src/indigo.css'),'utf8');
  for(const id of skins)assert.ok(picker.includes("id:'"+id+"'"),id);
  for(const id of skins.slice(5))assert.ok(css.includes('.skin-'+id),id);
 });

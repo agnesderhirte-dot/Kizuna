@@ -1,5 +1,5 @@
 const fs=require('node:fs');const path=require('node:path');const crypto=require('node:crypto');
-const root=path.resolve(__dirname,'..'),privateFile=path.join(root,'build/private/update-key.pem'),publicFile=path.join(root,'desktop/update-public.pem');
+const root=path.resolve(__dirname,'..'),privateFile=process.env.KIZUNA_SIGNING_KEY||path.join(root,'build/private/update-key.pem'),publicFile=path.join(root,'desktop/update-public.pem');
 if(!fs.existsSync(privateFile)){if(fs.existsSync(publicFile))throw Error('Privater Updateschlüssel fehlt. Nicht ersetzen: bestehende Installationen vertrauen dem öffentlichen Schlüssel.');const keys=crypto.generateKeyPairSync('ed25519');fs.mkdirSync(path.dirname(privateFile),{recursive:true});fs.writeFileSync(privateFile,keys.privateKey.export({type:'pkcs8',format:'pem'}),{mode:0o600});fs.writeFileSync(publicFile,keys.publicKey.export({type:'spki',format:'pem'}));}
 if(process.argv.includes('--init')){console.log('Update key ready (private key stays outside packaged files).');process.exit(0);}
 const {payload,hashFile}=require('../desktop/updates.cjs');
