@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht – Branch feat/rnnoise-mic-filter (auf Basis von 0.4.3)
+## 0.4.4 – 07.12.2026 – KI-Rauschfilter fürs Mikrofon (noch nicht veröffentlicht)
 - **KI-Rauschfilter (RNNoise) im Mikrofon**, standardmäßig an: Mikrofon → RNNoise (WASM-AudioWorklet, 48 kHz, 480er-Blöcke) → optionales Noise Gate → WebRTC. Bibliothek `@sapphi-red/web-noise-suppressor` 0.4.2 (MIT, ohne Abhängigkeiten). Die Browser-Filter (Rauschunterdrückung, Echo, Verstärkung) bleiben einzeln schaltbar und laufen davor.
 - **Noise Gate** mit Schwellen-Regler (−80 bis −20 dB, Standard aus/−50 dB), 6 dB Hysterese, 250 ms Haltezeit, weiche Ein-/Ausblendung statt hartem Abschneiden. Die Einstellungen zeigen den Pegel nach dem KI-Filter und ob das Gate offen ist.
 - **Änderungen wirken sofort, auch im laufenden Gespräch:** Die Filterkette behält ihre Ausgabespur. Filter, Gate, Mikrofonwahl und Browser-Filter werden innerhalb der Kette umgeschaltet; die Gegenstelle empfängt durchgehend dieselbe WebRTC-Spur, ohne Neuverhandlung.
