@@ -1,10 +1,11 @@
-# KIZUNA 0.4.4 – Installer gebaut 07.12.2026 (Branch feat/rnnoise-mic-filter, nicht veröffentlicht)
+# KIZUNA 0.4.4 – veröffentlicht 07.12.2026 als GitHub Release v0.4.4 (Latest), Branch feat/rnnoise-mic-filter
 
 - Inhalt: KI-Rauschfilter (RNNoise) + Noise Gate im Mikrofon, live umschaltbar; Mikrofontest mit Original/Gefiltert. Details: CHANGELOG.md.
+- **Release:** https://github.com/agnesderhirte-dot/Kizuna/releases/tag/v0.4.4 (Ziel-Commit 494089a). Live geprüft mit `desktop/github-updater.cjs` als 0.4.3: Angebot 0.4.4 erkannt, 133,6 MB in 18 s geladen, Größe + SHA256 + Ed25519 bestanden; als 0.4.4 → „aktuell“. Branch nicht nach main gemergt.
 - `release/KIZUNA-Setup-x64.exe`, 133568175 Bytes, SHA256 `8df2a67eb5ba377cf45acf20a60fb17d5162f8187f544cf289ccdb4c36bd36b8`. `.update.json` mit dem bestehenden Ed25519-Schlüssel signiert und gegen `desktop/update-public.pem` geprüft. Keine Authenticode-Signatur. Alter 0.4.2-Installer umbenannt zu `release/KIZUNA-Setup-x64-0.4.2.exe`.
 - **Achtung, pnpm-Store beschädigt:** `node_modules/.pnpm/semver@7.7.4` im Projekt enthält Dateien von semver 7.8.6 ohne `functions/truncate.js` → `electron-builder` startet im Projekt nicht. Inhalt entspricht dem offiziellen 7.8.6 (kein Fremdcode). Gebaut daher in einer sauberen Kopie (`git archive HEAD`) mit frischem pnpm-Store; im Paket liegt das korrekte semver 7.7.4. Reparatur im Projekt: `node_modules` mit neuem Store neu installieren.
 - Geprüft: tsc, 163/163 Tests, vite build; gegen die gepackte EXE `package-smoke.cjs`, `mic-filter-smoke.cjs` (Rauschen −42 → −89 dB) und `smoke.cjs` PASS.
-- Offen: Hörtest mit echtem Headset/3D-Drucker/Tastatur, Zwei-PC-Test, Installation über bestehendes 0.4.3, Verteilung an Freunde (nur nach OK des Nutzers).
+- Offen: Hörtest mit echtem Headset/3D-Drucker/Tastatur, Zwei-PC-Test, tatsächliche Installation über 0.4.3 per Button.
 
 ---
 # KIZUNA 0.4.0 – Übergabe 28.11.2026 (Branch feat/kizuna-0.4.0)
