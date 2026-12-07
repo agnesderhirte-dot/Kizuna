@@ -1,5 +1,15 @@
 # Changelog
 
+## Unveröffentlicht – Branch feat/rnnoise-mic-filter (auf Basis von 0.4.3)
+- **KI-Rauschfilter (RNNoise) im Mikrofon**, standardmäßig an: Mikrofon → RNNoise (WASM-AudioWorklet, 48 kHz, 480er-Blöcke) → optionales Noise Gate → WebRTC. Bibliothek `@sapphi-red/web-noise-suppressor` 0.4.2 (MIT, ohne Abhängigkeiten). Die Browser-Filter (Rauschunterdrückung, Echo, Verstärkung) bleiben einzeln schaltbar und laufen davor.
+- **Noise Gate** mit Schwellen-Regler (−80 bis −20 dB, Standard aus/−50 dB), 6 dB Hysterese, 250 ms Haltezeit, weiche Ein-/Ausblendung statt hartem Abschneiden. Die Einstellungen zeigen den Pegel nach dem KI-Filter und ob das Gate offen ist.
+- **Änderungen wirken sofort, auch im laufenden Gespräch:** Die Filterkette behält ihre Ausgabespur. Filter, Gate, Mikrofonwahl und Browser-Filter werden innerhalb der Kette umgeschaltet; die Gegenstelle empfängt durchgehend dieselbe WebRTC-Spur, ohne Neuverhandlung.
+- **Mikrofontest mit Vorher/Nachher:** Die 3-Sekunden-Aufnahme nimmt Original und gefiltertes Signal gleichzeitig auf („Original anhören“ / „Gefiltert anhören“); dazu „Live mithören (Kopfhörer)“.
+- Gemessen in Electron mit simuliertem Drucker-/Lüftergeräusch (rosa Rauschen + 120-Hz-Brummen): −42 dB ungefiltert → −86 bis −92 dB mit RNNoise (44–50 dB weniger). Zusätzliche CPU-Last im Renderer ≈ 0,1 Prozentpunkte.
+- Lädt der Filter nicht, läuft das Mikrofon ungefiltert weiter und KIZUNA zeigt einen Hinweis.
+- Push-to-Talk bewusst noch nicht enthalten: Electrons globale Tastenkürzel melden kein Loslassen der Taste, nötig wäre ein nativer Tastatur-Hook.
+- Tests: `tests/mic-filter.test.cjs` (Einstellungen, Gate-Verhalten), `scripts/mic-filter-smoke.cjs` (echtes Electron, zwei Clients).
+
 ## 0.4.2 – 02.12.2026 – Stabilität: H.265 wieder deaktiviert
 - **H.265 vollständig abgeschaltet** (Senden und Empfangen, auch gegenüber Gegenstellen mit 0.4.1). Nach dem Update auf 0.4.1 traten im echten Einsatz Schwarzbild und ein App-Absturz auf. Messung auf AMD RX 9060 XT: Hardware-Dekodierung von H.265 verlor bei 2560×1440 und 2558×1070 etwa die Hälfte der Bilder (80 von 170). Codec-Wahl wieder wie 0.4.0 (AV1/VP9/H.264, Hardware bevorzugt).
 - **Fehler aus dem echten Zwei-PC-Test behoben:** WebRTC bündelt Hin- und Rückrichtung auf gemeinsamen Leitungen. Dadurch bestimmte die Kamera-Einstellung des Freundes den Codec für den eigenen Bildschirm. Gemessen in 0.4.1: Bildschirm AV1 in Software (2558×1070, 28 FPS, 2,5 Mbit/s), Kamera H.265 in Hardware – genau vertauscht. Jetzt legt jeder Sender seinen Codec selbst fest (`encodings[].codec`); die Gegenrichtung bleibt unberührt.

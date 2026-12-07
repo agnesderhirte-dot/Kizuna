@@ -12,7 +12,7 @@ test('microphone capture checks session identity immediately after user permissi
  assert.ok(section.includes('await navigator.mediaDevices.getUserMedia('));
  assert.match(section,/if\(sessionEpoch\.current!==epoch\|\|mesh\.current!==m\|\|!currentRoom\.current\)\{stream\.getTracks\(\)\.forEach\(t=>t\.stop\(\)\);return;\}/);
  assert.ok(section.indexOf('getUserMedia(')<section.indexOf('stream.getTracks().forEach(t=>t.stop())'));
- assert.ok(section.indexOf('stream.getTracks().forEach(t=>t.stop())')<section.indexOf("m.setLocal('voice',stream)"));
+ assert.ok(section.indexOf('stream.getTracks().forEach(t=>t.stop())')<section.indexOf("m.setLocal('voice',sent)"));
  assert.ok(section.includes('sessionEpoch.current===epoch&&mesh.current===m'));
 });
 test('screen share drops stale streams and ignores ended events from older streams',()=>{
