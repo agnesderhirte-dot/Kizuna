@@ -73,7 +73,8 @@ test('game volume adjustment no longer reroutes an output device on every update
  assert.ok(stage.includes('useEffect(()=>{ref.current!.volume=sound.volume;},[sound.volume])'));
  assert.ok(stage.includes('[sound.output,sound.onError,playsScreenAudio]'));
  assert.ok(stage.includes('[sound.output,sound.onError]'));
- assert.ok(app.includes('useEffect(()=>{ref.current!.volume=volume;},[volume])'));
+ // Lautstärke ändert nur Element-Pegel bzw. Verstärker-Gain, nie das Ausgabegerät.
+ assert.ok(app.includes('audio.volume=boosting?1:volume;if(boostGain.current)boostGain.current.gain.value=muted?0:volume;},[volume,boosting,muted])'));
  assert.ok(app.includes('[output,onError]'));
  assert.ok(app.includes('mediaGate.update('));
  assert.ok(app.includes('playing.stopAll()'));

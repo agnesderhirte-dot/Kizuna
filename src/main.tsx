@@ -41,12 +41,26 @@ function RemoteAudio({stream,muted,volume,output,onError}:{stream:MediaStream;mu
   void audio.play().catch(e=>onError('Audioausgabe konnte nicht gestartet werden: '+String(e)));
   return()=>{audio.pause();audio.srcObject=null;};
  },[stream,onError]);
- useEffect(()=>{ref.current!.volume=volume;},[volume]);
+ // Über 100 %: Das <audio>-Element kann nicht lauter als 1.0. Dann läuft die Stimme über Web Audio
+ // (Verstärker + Begrenzer), das Element bleibt stumm angeschlossen, damit Chromium den WebRTC-Ton weiterliefert.
+ const boosting=volume>1;const boostGain=useRef<GainNode|null>(null);
+ useEffect(()=>{const audio=ref.current!;audio.volume=boosting?1:volume;if(boostGain.current)boostGain.current.gain.value=muted?0:volume;},[volume,boosting,muted]);
+ useEffect(()=>{
+  if(!boosting)return;
+  const ctx=new AudioContext({latencyHint:'interactive'});
+  const source=ctx.createMediaStreamSource(stream);const gain=ctx.createGain();gain.gain.value=muted?0:volume;
+  const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-3;limiter.knee.value=0;limiter.ratio.value=20;limiter.attack.value=0.002;limiter.release.value=0.12;
+  source.connect(gain).connect(limiter).connect(ctx.destination);boostGain.current=gain;
+  const sink=ctx as AudioContext & {setSinkId?:(id:string)=>Promise<void>};
+  if(output&&output!=='default'&&sink.setSinkId)void sink.setSinkId(output).catch(e=>onError('Gewähltes Ausgabegerät nicht verfügbar: '+String(e)));
+  void ctx.resume().catch(()=>{});
+  return()=>{boostGain.current=null;source.disconnect();void ctx.close().catch(()=>{});};
+ },[boosting,stream,output,onError]);
  useEffect(()=>{
   const audio=ref.current!;
   if('setSinkId'in audio)void (audio as HTMLAudioElement & {setSinkId:(id:string)=>Promise<void>}).setSinkId(output||'default').catch(e=>onError('Gewähltes Ausgabegerät nicht verfügbar: '+String(e)));
  },[output,onError]);
- return <audio ref={ref} autoPlay muted={muted}/>;
+ return <audio ref={ref} autoPlay muted={muted||boosting}/>;
 }
 function App(){
  const [indigoPanel,setIndigoPanel]=useState<'rooms'|'chat'|'people'|null>(null);
