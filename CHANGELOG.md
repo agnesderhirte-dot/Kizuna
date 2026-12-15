@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.5 – 15.12.2026 – Stabilität, lautere Stimmen, Torhymne, Gerätewahl
+- **Verbindung:** Ein Abriss der Raum-/Vermittlungsleitung baut die direkte Verbindung nicht mehr ab (vorher: `disconnected` → `m.clear()`). Gast versucht unbegrenzt neu (Backoff bis 10 s), PeerJS-Server-Reconnect als Schleife. Gastgeber hält weggebrochene Gäste 30 s (Kulanzzeit), ersetzt eine neue Leitung desselben Gastes statt sie abzulehnen und setzt ohne neues „joined“ fort. ICE-Neustarts laufen alle 15 s weiter statt nach drei Versuchen zu stoppen. Test: `scripts/resilience-smoke.cjs` (PeerJS-Cloud; alter Stand fällt durch, neuer besteht).
+- **Stimmen lauter:** Schnellregler „Stimmen“ (0–400 %) in der Steuerleiste, je Mitspieler bis 400 %, gesamt max. 600 %. Über 100 % Web-Audio-Verstärker mit Begrenzer (−8 dB) und weicher Sättigung; gemessen: Spitzen bleiben bei −2,2 dBFS. Lautstärken bleiben lokal gespeichert.
+- **Torhymne:** Sound im Soundboard als Torhymne markieren (`goalSound`), „⚽ Tor!“ in der Steuerleiste oder Strg+Shift+G spielt ihn synchron für alle.
+- **Geräte:** Auswahl wird sofort gespeichert und live angewendet; Gerätename wird mitgespeichert und bei neuer ID darüber wiedergefunden; nicht angeschlossene Geräte bleiben als „(nicht verbunden)“ gewählt. Geräteliste füllt sich beim Start und folgt `devicechange`.
+- **Systemton anderer** startet beim Bildschirmteilen stumm.
+
 ## 0.4.4 – 07.12.2026 – KI-Rauschfilter fürs Mikrofon (noch nicht veröffentlicht)
 - **KI-Rauschfilter (RNNoise) im Mikrofon**, standardmäßig an: Mikrofon → RNNoise (WASM-AudioWorklet, 48 kHz, 480er-Blöcke) → optionales Noise Gate → WebRTC. Bibliothek `@sapphi-red/web-noise-suppressor` 0.4.2 (MIT, ohne Abhängigkeiten). Die Browser-Filter (Rauschunterdrückung, Echo, Verstärkung) bleiben einzeln schaltbar und laufen davor.
 - **Noise Gate** mit Schwellen-Regler (−80 bis −20 dB, Standard aus/−50 dB), 6 dB Hysterese, 250 ms Haltezeit, weiche Ein-/Ausblendung statt hartem Abschneiden. Die Einstellungen zeigen den Pegel nach dem KI-Filter und ob das Gate offen ist.
