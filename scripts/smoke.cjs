@@ -33,10 +33,14 @@ async function launch(label){const app=await electron.launch({executablePath:pro
  for(const client of [a,b]){
   await client.page.waitForFunction(()=>{
    const video=document.querySelector('figure[data-local="false"][data-kind="screen"] video');
-   return video?.srcObject?.getAudioTracks().length===1&&!video.muted;
+   return video?.srcObject?.getAudioTracks().length===1&&video.muted;
   },{},{timeout:20000});
   const remoteVideo=client.page.locator('figure[data-local="false"][data-kind="screen"] video');
   const screenMute=client.page.locator('.stage-toolbar .stream-sound-toggle').first();
+  // Systemton des anderen startet stumm, bis man ihn einschaltet.
+  assert.equal(await remoteVideo.evaluate(v=>v.muted),true,'remote game audio starts muted');
+  await screenMute.click();
+  assert.equal(await remoteVideo.evaluate(v=>v.muted),false,'remote game audio can be switched on');
   await screenMute.click();
   assert.equal(await remoteVideo.evaluate(v=>v.muted),true,'remote game audio must mute independently');
   assert.ok(await client.page.locator('.hidden-audio audio').evaluateAll(vs=>vs.some(v=>v.srcObject?.getAudioTracks().length>0)),'microphone stays active');

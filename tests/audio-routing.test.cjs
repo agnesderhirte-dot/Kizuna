@@ -16,7 +16,11 @@ test('remote game audio mute is independent of voice and soundboard',()=>{
  assert.ok(stage.includes('muted={!playsScreenAudio||sound.muted}'));
  assert.ok(stage.includes('ref.current!.volume=sound.volume'));
  assert.ok(stage.includes('[sound.volume]'));
- assert.ok(stage.includes('aria-pressed={!!screenMuted[t.id]}'));
+ assert.ok(stage.includes('aria-pressed={screenSilenced(t.id)}'));
+ // Systemton der anderen startet stumm, bis man ihn einschaltet.
+ assert.ok(stage.includes('const screenSilenced=(id:string)=>screenMuted[id]??true;'));
+ assert.ok(stage.includes('muted:deafened||screenSilenced(tile.id)'));
+ assert.ok(app.includes('[id]:!(old[id]??true)'));
  assert.ok(stage.includes('OffscreenAudio'));
 });
 test('screen sound and video use the same media element in grid and focus',()=>{
