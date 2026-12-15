@@ -266,3 +266,9 @@
 .confirm{margin-top:10px;padding:10px;border:1px solid #ff7a7a66;border-radius:8px;background:#ff505014}.confirm p{font-size:12px;margin:0 0 8px}
 button.danger{background:#d64545;color:#fff;border-color:#d64545}
 .quality>summary{cursor:pointer;color:#9aa7b4;font-size:.85em;user-select:none}
+
+/* Torhymne: schnell erreichbar in der Steuerleiste, aber dezent bis zum Hover */
+.controls .goal-button{border-radius:999px;padding-inline:14px;border:1px solid color-mix(in srgb,var(--accent,#69e3b1) 55%,transparent);background:color-mix(in srgb,var(--accent,#69e3b1) 12%,transparent);font-weight:600;white-space:nowrap}
+.controls .goal-button:not(:disabled):hover{background:color-mix(in srgb,var(--accent,#69e3b1) 26%,transparent)}
+.controls .goal-button:not(:disabled):active{transform:scale(.96)}
+.sound-goal.on{border-color:var(--accent,#69e3b1);color:var(--accent,#69e3b1)}

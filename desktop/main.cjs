@@ -7,7 +7,7 @@ app.setName('KIZUNA');
 let mediaActive=true,win,db,server,socket,pendingCapture,activeRoom,activeInvite,pendingInvite,retryTimer,calendarTimer,connectionSpec,retryCount=0;
 let centralUpdater,rooms,activeRole=null;
 const page=pathToFileURL(path.join(__dirname,'../dist/index.html')).href;
-const defaults={profilePhoto:'',profileBio:'',favoriteGame:'',favoriteReactions:['⚽','🏆','😂'],skin:'original',cameraDevice:'',cameraResolution:'1080',cameraBitrate:4,cameraBackground:'',name:'Spieler',theme:'dark',accent:'#69e3b1',mic:'',output:'',profile:'detail',resolution:'native',fps:'30',bitrate:20,noise:true,echo:true,gain:false,aiNoise:true,gate:false,gateDb:-50,systemAudio:true,background:'',turnUrl:'',turnUser:'',turnPassword:''};
+const defaults={profilePhoto:'',profileBio:'',favoriteGame:'',favoriteReactions:['⚽','🏆','😂'],skin:'original',cameraDevice:'',cameraResolution:'1080',cameraBitrate:4,cameraBackground:'',name:'Spieler',theme:'dark',accent:'#69e3b1',mic:'',output:'',profile:'detail',resolution:'native',fps:'30',bitrate:20,noise:true,echo:true,gain:false,aiNoise:true,gate:false,gateDb:-50,goalSound:'',systemAudio:true,background:'',turnUrl:'',turnUser:'',turnPassword:''};
 function emit(data){if(win&&!win.isDestroyed())win.webContents.send('vox:event',data);}
 function trusted(e){return win&&!win.isDestroyed()&&e.sender===win.webContents&&e.senderFrame===win.webContents.mainFrame&&e.senderFrame.url===page;}
 function get(key,fallback){const row=db.prepare('SELECT value FROM kv WHERE key=?').get(key);return row?JSON.parse(row.value):fallback;}
@@ -172,7 +172,7 @@ else {
    emit({type:'update-status',status:centralUpdater.getStatus()});
   });
   win.loadURL(page);if(app.isPackaged&&!process.env.VOXRALLY_TEST_DATA)app.setAsDefaultProtocolClient('voxrally');
-  for(const [key,action]of [['CommandOrControl+Shift+M','mute'],['CommandOrControl+Shift+D','deafen']])globalShortcut.register(key,()=>emit({type:'hotkey',action}));
+  for(const [key,action]of [['CommandOrControl+Shift+M','mute'],['CommandOrControl+Shift+D','deafen'],['CommandOrControl+Shift+G','goal']])globalShortcut.register(key,()=>emit({type:'hotkey',action}));
  });
  app.on('window-all-closed',()=>app.quit());app.on('will-quit',()=>{clearInterval(calendarTimer);globalShortcut.unregisterAll();disconnect();server?.close();db?.close();});
 }

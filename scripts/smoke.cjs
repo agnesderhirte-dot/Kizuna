@@ -114,6 +114,11 @@ async function launch(label){const app=await electron.launch({executablePath:pro
  await b.page.evaluate(()=>{window.__soundPlayed=0;const old=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){if(this instanceof HTMLAudioElement){window.__soundPlayed++;window.__soundElement=this;}return old.call(this);};});
  await a.page.getByTitle('Soundboard',{exact:true}).click();await a.page.getByRole('button',{name:'+ Sound importieren'}).click();await a.page.getByRole('button',{name:/test-silence.wav/}).click();await b.page.waitForFunction(()=>window.__soundPlayed>0&&window.__soundElement.readyState>=2&&window.__soundElement.currentTime>.05,{},{timeout:20000});
  const data=await a.page.evaluate(()=>window.vox.load());assert.equal(data.settings.name,'Alpha');assert.ok(data.assets.some(x=>x.name==='test-silence.wav'));
+ // Torhymne: festlegen, dann mit einem Klick für alle abspielen
+ await a.page.getByRole('button',{name:'⚽ Als Torhymne',exact:true}).first().click();await a.page.getByRole('button',{name:'⚽ Torhymne',exact:true}).waitFor();
+ await a.page.waitForTimeout(700);// Empfänger nimmt höchstens alle 500 ms einen Sound an (Spam-Schutz)
+ const playedBefore=await b.page.evaluate(()=>window.__soundPlayed);await a.page.getByRole('button',{name:'⚽ Tor!',exact:true}).click();
+ await b.page.waitForFunction(n=>window.__soundPlayed>n,playedBefore,{timeout:20000});assert.equal((await a.page.evaluate(()=>window.vox.load())).settings.goalSound.length,64,'goal anthem persisted');
  await b.page.getByRole('button',{name:'Raum verlassen',exact:true}).click();await b.page.getByLabel('Einladung',{exact:true}).fill(invite);await b.page.getByRole('button',{name:'Raum beitreten',exact:true}).click();await b.page.getByText('<img src=x onerror=alert(1)> Hallo Beta 🎮',{exact:true}).waitFor();
  const c=await launch('c'),d=await launch('d');for(const client of [c,d]){await client.page.getByLabel('Einladung',{exact:true}).fill(invite);await client.page.getByRole('button',{name:'Raum beitreten',exact:true}).click();}
  await a.page.waitForFunction(()=>[...document.querySelectorAll('.member small')].filter(e=>e.textContent==='connected').length===3,{},{timeout:20000});
