@@ -120,6 +120,8 @@ function start({app,dialog,win,isBusy,shell,onStatus}){
  if(!app.isPackaged||process.env.VOXRALLY_TEST_DATA){const status={state:'disabled',message:'In dieser Entwicklerversion sind Online-Updates abgeschaltet.'};return {check:async()=>status,getStatus:()=>status,stop:()=>{}};}
  const controller=wire({config,currentVersion:app.getVersion(),folder:path.join(app.getPath('userData'),'updates'),dialog,win,isBusy,shell,quit:()=>app.quit(),onStatus});
  setTimeout(()=>{void controller.probe();},8000).unref?.();
+ // Lange laufende App: alle 3 Stunden still nachsehen, damit der Update-Knopf ein neues Release anzeigt.
+ setInterval(()=>{void controller.probe();},3*60*60*1000).unref?.();
  return controller;
 }
 module.exports={start,wire,findRelease,download,newer,parseVersion,checkUrl,validGithub,INSTALLER,MANIFEST};

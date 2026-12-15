@@ -48,3 +48,10 @@ test('signed P2P updates enforce Ed25519, offsets, exact hash and never execute 
   assert.equal(opened,false);
  }finally{fs.rmSync(folder,{recursive:true,force:true});}
 });
+test('update button is always visible in the rail and a banner appears when an update is ready',()=>{
+ const fs=require('node:fs'),path=require('node:path');const app=fs.readFileSync(path.join(__dirname,'../src/main.tsx'),'utf8');const css=fs.readFileSync(path.join(__dirname,'../src/style.css'),'utf8');
+ assert.ok(app.includes("className={'rail-update'+(updateReady?' has-update':'')}"));
+ assert.ok(app.includes('<footer>{updateReady&&<button type="button" className="update-banner"'));
+ assert.ok(css.includes('.rail .rail-update'));
+ assert.ok(fs.readFileSync(path.join(__dirname,'../desktop/github-updater.cjs'),'utf8').includes('setInterval(()=>{void controller.probe();},3*60*60*1000)'));
+});
