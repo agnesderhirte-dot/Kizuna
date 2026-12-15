@@ -11,8 +11,9 @@ test('individual voice volumes stay separate from global voice level',async()=>{
  assert.equal(peerVoiceVolume(.8,'alice',{alice:.5,bob:1}),.4);
  assert.equal(peerVoiceVolume(.8,'bob',{alice:.5,bob:1}),.8);
  assert.equal(peerVoiceVolume(.8,'alice',{alice:0,bob:1}),0);
- assert.equal(peerVoiceVolume(3,'alice',{alice:2}),2);
- assert.equal(peerVoiceVolume(1,'alice',{alice:9}),3);
+ assert.equal(peerVoiceVolume(3,'alice',{alice:2}),6,'capped total');
+ assert.equal(peerVoiceVolume(1,'alice',{alice:9}),4);
+ assert.equal(peerVoiceVolume(2.5,'bob',{}),2.5,'global boost alone');
  assert.equal(peerVoiceVolume(.5,'alice',{alice:2}),1);
  assert.equal(peerVoiceVolume(-2,'bob',{}),0);
  assert.equal(peerVoiceVolume(1,'bob',{bob:NaN}),1);
