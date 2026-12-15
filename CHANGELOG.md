@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.6 – 15.12.2026 – Sichtbarer Update-Knopf
+- Update-Knopf (⟳) in der linken Leiste, in allen Skins sichtbar (Indigo blendet die Seitenleiste mit dem bisherigen Knopf aus); roter Punkt bei verfügbarem Update.
+- Hinweis „Update verfügbar – jetzt aktualisieren“ links in der Steuerleiste.
+- Stille Update-Prüfung zusätzlich alle 3 Stunden; Ergebnis einer manuellen Prüfung erscheint als Hinweis.
+
 ## 0.4.5 – 15.12.2026 – Stabilität, lautere Stimmen, Torhymne, Gerätewahl
 - **Verbindung:** Ein Abriss der Raum-/Vermittlungsleitung baut die direkte Verbindung nicht mehr ab (vorher: `disconnected` → `m.clear()`). Gast versucht unbegrenzt neu (Backoff bis 10 s), PeerJS-Server-Reconnect als Schleife. Gastgeber hält weggebrochene Gäste 30 s (Kulanzzeit), ersetzt eine neue Leitung desselben Gastes statt sie abzulehnen und setzt ohne neues „joined“ fort. ICE-Neustarts laufen alle 15 s weiter statt nach drei Versuchen zu stoppen. Test: `scripts/resilience-smoke.cjs` (PeerJS-Cloud; alter Stand fällt durch, neuer besteht).
 - **Stimmen lauter:** Schnellregler „Stimmen“ (0–400 %) in der Steuerleiste, je Mitspieler bis 400 %, gesamt max. 600 %. Über 100 % Web-Audio-Verstärker mit Begrenzer (−8 dB) und weicher Sättigung; gemessen: Spitzen bleiben bei −2,2 dBFS. Lautstärken bleiben lokal gespeichert.
