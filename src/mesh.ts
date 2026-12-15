@@ -102,7 +102,10 @@ export class Mesh {
   for(const stream of this.local.values())for(const track of stream.getTracks())this.tuneSender(pc,pc.addTrack(track,stream));
   this.onChange();void this.bitrate().catch(()=>{});
  }
- recover(p:Peer,delay:number){if(p.retry||this.peers.get(p.id)!==p)return;p.retry=setTimeout(()=>{p.retry=undefined;if(this.peers.get(p.id)!==p||['connected','closed'].includes(p.pc.connectionState))return;if(p.restarts++>=3){this.onError('Medienverbindung unterbrochen. Einladung erneut öffnen; falls es wieder scheitert, TURN/VPN und Netzwerk prüfen.');return;}console.warn('RTC ICE restart',p.restarts,p.pc.iceConnectionState);p.pc.restartIce();this.recover(p,15000);},delay);}
+ // Nicht aufgeben: ICE-Neustart alle 15 s, solange der Mitspieler im Raum ist. Nach 3 Versuchen einmal Bescheid geben.
+ recover(p:Peer,delay:number){if(p.retry||this.peers.get(p.id)!==p)return;p.retry=setTimeout(()=>{p.retry=undefined;if(this.peers.get(p.id)!==p||['connected','closed'].includes(p.pc.connectionState))return;if(p.restarts++===3)this.onError(`Verbindung zu ${p.name} gestört. KIZUNA versucht es automatisch weiter; hilft das nicht, Netzwerk prüfen oder TURN/VPN nutzen.`);console.warn('RTC ICE restart',p.restarts,p.pc.iceConnectionState);p.pc.restartIce();this.recover(p,15000);},delay);}
+ /** Nach wiederhergestellter Vermittlung: hängende Medienverbindung sofort neu aushandeln statt bis zu 15 s zu warten. */
+ nudge(id:string){const p=this.peers.get(id);if(!p||p.pc.connectionState==='connected'||p.pc.connectionState==='closed')return;clearTimeout(p.retry);p.retry=undefined;p.restarts=0;this.recover(p,300);}
  receive(id:string,data:unknown):Promise<void>{
   const p=this.peers.get(id);
   if(!p)return Promise.resolve();
