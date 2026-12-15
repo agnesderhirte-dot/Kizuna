@@ -1,3 +1,13 @@
+# KIZUNA 0.4.5 – veröffentlicht 15.12.2026 als GitHub Release v0.4.5 (Latest), Branch feat/rnnoise-mic-filter
+
+- Inhalt: Stabilität bei Signaling-Abrissen (Kulanzzeit, endlose Wiederverbindung), Stimmen bis 400 % + Schnellregler, Torhymne (Strg+Shift+G), Gerätewahl dauerhaft, Systemton anderer startet stumm. Details: CHANGELOG.md.
+- **Release:** https://github.com/agnesderhirte-dot/Kizuna/releases/tag/v0.4.5. Live geprüft mit `desktop/github-updater.cjs` als 0.4.4: Angebot erkannt, Installer in 18 s geladen, Größe + SHA256 + Ed25519 bestanden; als 0.4.5 → „aktuell“.
+- `release/KIZUNA-Setup-x64.exe`, 133569967 Bytes, SHA256 `08a0288a11a6f4ce99876797ad9f82a3280cd9cf016dc4ca8e3d27059a01e3a7`. Alter 0.4.4-Installer umbenannt zu `release/KIZUNA-Setup-x64-0.4.4.exe`.
+- Gebaut in sauberer Kopie `Documents/Codex/vr-045` (git archive, frischer Store, pnpm über `npx pnpm@10`, electron-builder über `node node_modules/electron-builder/cli.js`), signiert im Projekt. Kein pnpm global installiert; `npx tsc`/`npx electron-builder` lösen hier falsche Pfade auf → `node node_modules/<pkg>/…` nutzen.
+- Geprüft: tsc, 167/167 Tests; gegen die gepackte EXE `smoke.cjs`, `package-smoke.cjs`, `resilience-smoke.cjs` (PeerJS) PASS; ungepackt zusätzlich `rooms-smoke.cjs` (PeerJS), `device-persist-smoke.cjs`.
+- Offen: Zwei-PC-Test in getrennten Netzen, Torhymnen-Knopf im Indigo-Skin optisch, echter WLAN-Abbruch. TURN weiterhin nicht eingerichtet (kostenlose Anbieter nur mit Konto).
+
+---
 # KIZUNA 0.4.4 – veröffentlicht 07.12.2026 als GitHub Release v0.4.4 (Latest), Branch feat/rnnoise-mic-filter
 
 - Inhalt: KI-Rauschfilter (RNNoise) + Noise Gate im Mikrofon, live umschaltbar; Mikrofontest mit Original/Gefiltert. Details: CHANGELOG.md.
