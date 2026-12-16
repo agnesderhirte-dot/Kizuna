@@ -1,3 +1,12 @@
+# KIZUNA 0.4.6 – veröffentlicht 16.12.2026 als GitHub Release v0.4.6 (Latest), Branch feat/rnnoise-mic-filter
+
+- Inhalt: sichtbarer Update-Knopf (⟳) in der linken Leiste aller Skins, roter Punkt + Hinweis in der Steuerleiste bei verfügbarem Update, stille Prüfung alle 3 h.
+- **Release:** https://github.com/agnesderhirte-dot/Kizuna/releases/tag/v0.4.6. Live geprüft als 0.4.5: Angebot 0.4.6 erkannt, Installer in 28 s geladen, Größe + SHA256 + Ed25519 bestanden; als 0.4.6 → „aktuell“.
+- `release/KIZUNA-Setup-x64.exe`, 133569774 Bytes, SHA256 `bfa7422e8c4d002a4b3a89d8ad74d63c460dac0427d5012f98bbcee4c76b6328`. 0.4.5-Installer umbenannt zu `release/KIZUNA-Setup-x64-0.4.5.exe`.
+- Gebaut in sauberer Kopie `Documents/Codex/vr-046` wie 0.4.5. Geprüft: tsc, 168/168 Tests; gepackt `smoke.cjs`, `package-smoke.cjs`, `resilience-smoke.cjs` PASS.
+- Offen wie 0.4.5: Zwei-PC-Test in getrennten Netzen.
+
+---
 # KIZUNA 0.4.5 – veröffentlicht 15.12.2026 als GitHub Release v0.4.5 (Latest), Branch feat/rnnoise-mic-filter
 
 - Inhalt: Stabilität bei Signaling-Abrissen (Kulanzzeit, endlose Wiederverbindung), Stimmen bis 400 % + Schnellregler, Torhymne (Strg+Shift+G), Gerätewahl dauerhaft, Systemton anderer startet stumm. Details: CHANGELOG.md.
